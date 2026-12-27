@@ -15,7 +15,7 @@ Version de développement. Les plugins tiers ne sont pas autorisés par Square E
 
 ## Icônes et boutons
 
-Les icônes de job deviennent des logos blancs au halo néon, à la couleur du rôle et sans fond. Les cadres, les boutons des fenêtres et le menu principal deviennent plats et carrés, aux couleurs du thème. Il faut [Penumbra](https://github.com/xivdev/Penumbra) avec une collection « Interface ». Les images sont fabriquées sur ton PC à partir de celles du jeu : aucun fichier du jeu n'est modifié ni distribué. Relance le jeu après un changement pour tout voir.
+Les icônes de job deviennent des logos blancs au halo néon, à la couleur du rôle et sans fond. Les cadres, les fonds, les boutons des fenêtres, les cases d'objets et d'actions et le menu principal deviennent plats et carrés, aux couleurs du thème. Il faut [Penumbra](https://github.com/xivdev/Penumbra) avec une collection « Interface ». Les images sont fabriquées sur ton PC à partir de celles du jeu : aucun fichier du jeu n'est modifié ni distribué. Relance le jeu après un changement pour tout voir.
 
 Style inspiré de [Frost UI](https://github.com/Sevii77/frost_ui), de Sevii77 ; aucune de ses images n'est reprise.
 

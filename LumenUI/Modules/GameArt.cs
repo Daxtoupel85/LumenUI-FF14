@@ -24,11 +24,12 @@ namespace LumenUI.Modules;
 public sealed class GameArt : IDisposable
 {
     // À augmenter quand les dessins changent, pour refaire les images déjà enregistrées.
-    private const int ArtVersion = 2;
+    private const int ArtVersion = 3;
     private const int JobCount = 43;
     private const string Tag = "LumenUI";
     private const int Priority = 1000;
     private const double BudgetMs = 5;
+    private const int CheckDelay = 5000;
 
     // Jobs des séries d'icônes lumineuses, dans l'ordre du jeu.
     private static readonly uint[] ClassGlow = [1, 2, 3, 4, 5, 6, 7, 26, 29, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
@@ -48,12 +49,13 @@ public sealed class GameArt : IDisposable
     private readonly string earlyKey = "";
     private string folder = "";
     private string registeredKey = "";
-    private bool ready, registered, dirty = true;
+    private bool ready, registered, ignored, dirty = true;
+    private long checkAt; // 0 : rien à vérifier
 
     public string Status { get; private set; } = "En préparation";
 
     /// <summary>Vrai si les fenêtres ont leurs vrais fonds LumenUI : la teinte est alors inutile.</summary>
-    public bool FramesLive => early && registered && Cfg.GameWindowsSkin;
+    public bool FramesLive => early && registered && !ignored && Cfg.GameWindowsSkin;
 
     private static Config Cfg => Theme.Cfg;
 
@@ -107,6 +109,7 @@ public sealed class GameArt : IDisposable
             Start();
         }
 
+        if (checkAt != 0 && Environment.TickCount64 >= checkAt) Verify();
         if (work == null) return;
         // Un peu de travail par image, pour ne pas figer le jeu la première fois.
         var clock = Stopwatch.StartNew();
@@ -281,10 +284,34 @@ public sealed class GameArt : IDisposable
 
     private string CurrentKey() => $"{folder}|{Cfg.JobIconsReplace}|{Cfg.ButtonsReplace}|{Cfg.GameWindowsSkin}";
 
+    /// <summary>
+    /// Demande à Penumbra s'il utilise vraiment nos images. Au démarrage, ses collections ne sont pas encore prêtes :
+    /// la question n'a de sens qu'un peu plus tard, une fois le joueur connecté.
+    /// </summary>
+    private void Verify()
+    {
+        checkAt = Environment.TickCount64 + CheckDelay;
+        if (!registered)
+        {
+            checkAt = 0;
+            return;
+        }
+
+        if (!Services.Client.IsLoggedIn || !resolvePath.HasFunction) return;
+        var path = Replacements().Keys.FirstOrDefault();
+        var before = ignored;
+        ignored = path != null && string.Equals(resolvePath.InvokeFunc(path), path, StringComparison.OrdinalIgnoreCase);
+        // Tant que c'est refusé on redemande : le joueur peut choisir une collection entre-temps.
+        if (!ignored) checkAt = 0;
+        UpdateStatus();
+        if (!ignored || !before) Services.Log.Information("Images du jeu, vérifié auprès de Penumbra : {Status}", Status);
+    }
+
     private void UpdateStatus()
     {
         if (!registered) return;
-        Status = early && registeredKey == earlyKey ? "Actif" : "Prêt : relance le jeu pour voir les nouvelles images";
+        if (ignored) Status = "Ignoré par Penumbra : choisis une collection « Interface » dans ses réglages";
+        else Status = early && registeredKey == earlyKey ? "Actif" : "Prêt : relance le jeu pour voir les nouvelles images";
     }
 
     private void Register()
@@ -310,12 +337,10 @@ public sealed class GameArt : IDisposable
             var code = addMod.InvokeFunc(Tag, paths, "", Priority);
             registered = code is 0 or 1;
             registeredKey = registered ? key : "";
-            var check = paths.Keys.FirstOrDefault();
+            checkAt = Environment.TickCount64 + CheckDelay;
             if (!registered) Status = $"Refusé par Penumbra (code {code})";
-            else if (check != null && resolvePath.HasFunction && string.Equals(resolvePath.InvokeFunc(check), check, StringComparison.OrdinalIgnoreCase))
-                Status = "Ignoré par Penumbra : choisis une collection « Interface » dans ses réglages";
             else UpdateStatus();
-            Services.Log.Information("Images du jeu : {Status} ({Count} images, au démarrage : {Early})", Status, paths.Count, early);
+            Services.Log.Information("Images du jeu proposées : {Status} ({Count} images, au démarrage : {Early})", Status, paths.Count, early);
         }
         catch (Exception ex)
         {
