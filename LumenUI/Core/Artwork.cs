@@ -56,7 +56,7 @@ public sealed class Palette
 }
 
 /// <summary>
-/// Dessins de LumenUI qui remplacent ceux du jeu : icônes de job carrées et boutons plats.
+/// Dessins de LumenUI qui remplacent ceux du jeu : icônes de job néon et boutons plats.
 /// Les coordonnées sont celles des textures haute définition du jeu.
 /// </summary>
 public static class Artwork
@@ -70,59 +70,49 @@ public static class Artwork
         "checkboxa", "dropdowna", "togglebuttonswitch", "longpressbuttona", "numericstepperb",
     };
 
-    /// <summary>Icône carrée : liseré noir, bord et fond à la couleur du rôle, symbole clair.</summary>
-    public static Canvas JobTile(int size, int from, int to, Glyph glyph, Ink role, bool dark)
-    {
-        var c = new Canvas(size, size);
-        var t = Math.Max(1, (to - from) / 28);
-        var fill = dark ? new Ink(0.075f, 0.085f, 0.11f) : role.Mix(Black, 0.38f);
-        c.Fill(from, from, to, to, Black);
-        c.Fill(from + t, from + t, to - t, to - t, role);
-        c.Fill(from + 2 * t, from + 2 * t, to - 2 * t, to - 2 * t, fill);
-        var symbol = dark ? role.Mix(White, 0.30f) : White;
-        if (!dark) DrawGlyph(c, glyph, from, to, t, new Ink(0, 0, 0, 0.45f));
-        DrawGlyph(c, glyph, from, to, 0, symbol);
-        return c;
-    }
-
-    /// <summary>Symbole seul, cerné à la couleur du rôle.</summary>
-    public static Canvas JobSymbol(int size, int from, int to, Glyph glyph, Ink role)
+    /// <summary>Icône de job sans fond : symbole blanc et halo néon à la couleur du rôle.</summary>
+    public static Canvas JobNeon(int size, int from, int to, Glyph glyph, Ink role)
     {
         var c = new Canvas(size, size);
         var step = 1f / (to - from);
-        const int reach = 3;
         var cover = new float[size * size];
         for (var i = 0; i < cover.Length; i++) cover[i] = glyph.Sample((i % size - from) * step, (i / size - from) * step, step);
+
+        // Halo plein contre le symbole, puis fondu jusqu'à la transparence.
+        var solid = size / 27f;
+        var radius = size / 7f;
+        var reach = (int)Math.Ceiling(radius);
+        var fade = new float[(2 * reach + 1) * (2 * reach + 1)];
+        for (var k = 0; k < fade.Length; k++)
+        {
+            var dx = k % (2 * reach + 1) - reach;
+            var dy = k / (2 * reach + 1) - reach;
+            var d = ((float)Math.Sqrt(dx * dx + dy * dy) - solid) / (radius - solid);
+            fade[k] = d <= 0f ? 1f : d >= 1f ? 0f : (1f - d) * (1f - d) * 0.85f;
+        }
+
+        var bright = role.Mix(White, 0.18f);
         for (var y = 0; y < size; y++)
         {
             for (var x = 0; x < size; x++)
             {
                 var halo = 0f;
-                for (var dy = -reach; dy <= reach; dy++)
+                for (var sy = Math.Max(0, y - reach); sy <= Math.Min(size - 1, y + reach); sy++)
                 {
-                    for (var dx = -reach; dx <= reach; dx++)
+                    var row = (sy - y + reach) * (2 * reach + 1) + reach - x;
+                    for (var sx = Math.Max(0, x - reach); sx <= Math.Min(size - 1, x + reach); sx++)
                     {
-                        var fade = Math.Min(1f, reach + 0.5f - (float)Math.Sqrt(dx * dx + dy * dy));
-                        var sx = x + dx;
-                        var sy = y + dy;
-                        if (fade > 0f && sx >= 0 && sy >= 0 && sx < size && sy < size) halo = Math.Max(halo, fade * cover[sy * size + sx]);
+                        var light = cover[sy * size + sx] * fade[row + sx];
+                        if (light > halo) halo = light;
                     }
                 }
 
-                c.Blend(x, y, role.Mix(Black, 0.25f), halo);
+                c.Blend(x, y, role.Mix(bright, halo), halo);
+                c.Blend(x, y, White, cover[y * size + x]);
             }
         }
 
-        DrawGlyph(c, glyph, from, to, 0, White);
         return c;
-    }
-
-    private static void DrawGlyph(Canvas c, Glyph glyph, int from, int to, int offset, Ink ink)
-    {
-        var step = 1f / (to - from);
-        for (var y = from; y < to; y++)
-            for (var x = from; x < to; x++)
-                c.Blend(x, y, ink, glyph.Sample((x - offset - from) * step, (y - offset - from) * step, step));
     }
 
     /// <summary>Redessine une texture de boutons, ou renvoie null si elle n'a pas les dimensions attendues.</summary>

@@ -53,7 +53,6 @@ public sealed class Config : IPluginConfiguration
 
     // Images du jeu redessinées, appliquées par Penumbra
     public bool JobIconsReplace = true;
-    public bool JobIconsDark;
     public bool ButtonsReplace = true;
     public Vector4 RoleTank = new(0.22f, 0.42f, 0.86f, 1f);
     public Vector4 RoleHealer = new(0.24f, 0.66f, 0.34f, 1f);

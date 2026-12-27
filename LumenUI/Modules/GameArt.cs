@@ -119,7 +119,7 @@ public sealed class GameArt : IDisposable
 
     private static string Fingerprint()
     {
-        var text = FormattableString.Invariant($"{ArtVersion}|{Cfg.JobIconsDark}|{Cfg.Accent}|{Cfg.Background}|{Cfg.RoleTank}|{Cfg.RoleHealer}|{Cfg.RoleDamage}|{Cfg.RoleCrafter}|{Cfg.RoleGatherer}");
+        var text = FormattableString.Invariant($"{ArtVersion}|{Cfg.Accent}|{Cfg.Background}|{Cfg.RoleTank}|{Cfg.RoleHealer}|{Cfg.RoleDamage}|{Cfg.RoleCrafter}|{Cfg.RoleGatherer}");
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..12];
     }
 
@@ -138,13 +138,13 @@ public sealed class GameArt : IDisposable
             if (Load(IconPath(62800 + job, true)) is not { } source) continue;
             var glyph = new Glyph(source);
             var role = ToInk(RoleColor(job));
-            Save(target, IconPath(62000 + job, true), Artwork.JobTile(56, 4, 52, glyph, role, Cfg.JobIconsDark));
+            Save(target, IconPath(62000 + job, true), Artwork.JobNeon(56, 4, 52, glyph, role));
             yield return true;
-            Save(target, IconPath(62100 + job, true), Artwork.JobTile(64, 2, 62, glyph, role, Cfg.JobIconsDark));
+            Save(target, IconPath(62100 + job, true), Artwork.JobNeon(64, 3, 61, glyph, role));
             yield return true;
-            Save(target, IconPath(62225 + job, true), Artwork.JobTile(64, 9, 55, glyph, role, Cfg.JobIconsDark));
+            Save(target, IconPath(62225 + job, true), Artwork.JobNeon(64, 7, 57, glyph, role));
             yield return true;
-            Save(target, IconPath(62800 + job, true), Artwork.JobTile(80, 0, 80, glyph, role, Cfg.JobIconsDark));
+            Save(target, IconPath(62800 + job, true), Artwork.JobNeon(80, 5, 75, glyph, role));
             yield return true;
 
             var glows = new[] { (First: 62301u, Jobs: ClassGlow), (First: 62401u, Jobs: JobGlow), (First: 62502u, Jobs: CraftGlow) };
@@ -152,7 +152,7 @@ public sealed class GameArt : IDisposable
             {
                 var index = Array.IndexOf(jobs, job);
                 if (index < 0) continue;
-                Save(target, IconPath(first + (uint)index, true), Artwork.JobSymbol(64, 6, 58, glyph, role));
+                Save(target, IconPath(first + (uint)index, true), Artwork.JobNeon(64, 6, 58, glyph, role));
                 yield return true;
             }
         }
@@ -296,8 +296,7 @@ public sealed class GameArt : IDisposable
         if (!ready || job is 0 or > JobCount) return false;
         if (!wraps.TryGetValue(job, out var wrap)) wraps[job] = wrap = LoadWrap(FileFor(folder, IconPath(62100 + job, true)));
         if (wrap == null) return false;
-        const float edge = 2f / 64f; // marge transparente autour du carré
-        dl.AddImage(wrap.Handle, min, max, new Vector2(edge), new Vector2(1 - edge));
+        dl.AddImage(wrap.Handle, min, max);
         return true;
     }
 

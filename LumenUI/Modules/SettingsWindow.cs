@@ -100,7 +100,6 @@ public sealed class SettingsWindow(Plugin plugin)
             Theme.Section("Icônes et boutons du jeu");
             Check("Remplacer les icônes de job", ref cfg.JobIconsReplace);
             Check("Remplacer les boutons et le menu principal", ref cfg.ButtonsReplace);
-            Check("Icônes de job sur fond sombre", ref cfg.JobIconsDark);
             RoleColor("Tank", ref cfg.RoleTank);
             ImGui.SameLine();
             RoleColor("Soigneur", ref cfg.RoleHealer);
