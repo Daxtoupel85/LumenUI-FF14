@@ -105,7 +105,7 @@ public sealed class Minimap() : HudElement("minimap", "Mini-carte", new Vector2(
 
         if (Cfg.MinimapQuestIcons)
         {
-            foreach (var (icon, world, radius, name) in EventMarkers(id))
+            foreach (var (icon, world, radius) in EventMarkers(id))
             {
                 var p = ToScreen(WorldToPixel(world, mapOffset, mapScale));
                 if (!Visible(p, iconHalf)) continue;
@@ -116,7 +116,7 @@ public sealed class Minimap() : HudElement("minimap", "Mini-carte", new Vector2(
                     dl.PopClipRect();
                 }
 
-                Marker(icon, p, iconHalf, name);
+                Marker(icon, p, iconHalf, "");
             }
         }
 
@@ -191,16 +191,16 @@ public sealed class Minimap() : HudElement("minimap", "Mini-carte", new Vector2(
     }
 
     /// <summary>Quêtes et événements déjà affichés par la carte du jeu.</summary>
-    private static unsafe List<(uint Icon, Vector2 World, float Radius, string Name)> EventMarkers(uint currentMap)
+    private static unsafe List<(uint Icon, Vector2 World, float Radius)> EventMarkers(uint currentMap)
     {
-        var result = new List<(uint, Vector2, float, string)>();
+        var result = new List<(uint, Vector2, float)>();
         var agent = AgentMap.Instance();
         if (agent == null) return result;
         foreach (ref readonly var m in agent->EventMarkers.AsSpan())
         {
             if (m.IconId == 0 || m.MapId != currentMap) continue;
-            var name = m.TooltipString == null ? "" : m.TooltipString->ToString();
-            result.Add((m.IconId, new Vector2(m.Position.X, m.Position.Z), m.Radius, name));
+            // Ne pas lire m.TooltipString : le jeu peut avoir déjà libéré ce texte, et le lire ferme le jeu.
+            result.Add((m.IconId, new Vector2(m.Position.X, m.Position.Z), m.Radius));
         }
 
         return result;

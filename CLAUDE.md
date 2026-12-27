@@ -22,6 +22,7 @@ Plugin Dalamud (API 15, .NET 10, C#) pour FF14 : suite d'interface modulaire à 
 
 - Vérifier une API dans `$DALAMUD_HOME` (`Dalamud.xml`, `FFXIVClientStructs.xml`, ou ilspycmd) avant de l'utiliser : elle change à chaque grosse mise à jour.
 - Tout pointeur du jeu est testé contre null et n'est jamais gardé d'une image à l'autre.
+- Un pointeur non null peut être périmé : `try`/`catch` ne rattrape pas une lecture invalide, le jeu se ferme. Ne pas suivre les textes des marqueurs de carte (`TooltipString`).
 - Lire les données du jeu dans `Draw` ou `Framework.Update`, jamais dans une tâche de fond.
 - Toute modification de l'interface du jeu est annulée dans `Dispose`.
 - Chaque `Push` ImGui a son `Pop`, chaque `Begin` son `End`. Tailles multipliées par `Theme.Scale`.
