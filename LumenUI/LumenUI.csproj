@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.1.0.0</Version>
+    <Author>LumenUI</Author>
+    <Name>LumenUI</Name>
+    <InternalName>LumenUI</InternalName>
+    <Punchline>Une interface modulaire : inventaire, fiche perso, mini-carte, barre d'infos.</Punchline>
+    <Description>Suite d'interface modulaire. /lumen pour les options.</Description>
+    <Tags>ui;inventory;minimap;character</Tags>
+    <!-- SourceLink refuse les dépôts Git au format SHA-256, comme celui-ci. -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+</Project>

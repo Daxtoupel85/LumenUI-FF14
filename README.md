@@ -1,1 +1,34 @@
 # LumenUI-FF14
+
+Interface modulaire pour Final Fantasy XIV, sous forme de plugin [Dalamud](https://github.com/goatcorp/Dalamud) : inventaire, fiche personnage, mini-carte carrée, barre d'infos, et fenêtres du jeu déplaçables et teintées aux couleurs du thème.
+
+Version de développement. Les plugins tiers ne sont pas autorisés par Square Enix : à utiliser à tes risques.
+
+## Commandes
+
+| Commande | Effet |
+| --- | --- |
+| `/lumen` | Options |
+| `/lumen inv` | Inventaire |
+| `/lumen perso` | Fiche personnage |
+| `/lumen edit` | Déplacer les éléments et les fenêtres du jeu (Maj coupe l'aimantation, clic droit rend sa place à une fenêtre du jeu) |
+
+## Développer sous Windows
+
+1. Installer XIVLauncher (lancé une fois avec Dalamud), Git et le SDK .NET 10.
+2. `dotnet build LumenUI/LumenUI.csproj -c Release`
+3. En jeu, `/xlsettings` > Experimental > Dev Plugin Locations : ajouter le chemin complet de `LumenUI\bin\Release\LumenUI.dll`.
+4. `/xlplugins` > Dev Tools : activer LumenUI, et son rechargement automatique si proposé.
+
+Sous Linux : `source scripts/setup.sh` installe le nécessaire.
+
+## Publier une version
+
+```
+git tag v0.1.1
+git push origin v0.1.1
+```
+
+GitHub compile et crée la version. Si le dépôt est public, elle s'installe et se met à jour dans Dalamud en ajoutant cette adresse dans `/xlsettings` > Experimental > Custom Plugin Repositories :
+
+`https://github.com/Daxtoupel85/LumenUI-FF14/releases/latest/download/repo.json`

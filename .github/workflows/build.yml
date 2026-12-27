@@ -1,0 +1,33 @@
+name: Compilation
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # v7 ou plus : les versions anciennes ne gèrent pas les dépôts SHA-256, comme celui-ci.
+      - uses: actions/checkout@v7
+      - name: Compiler
+        run: |
+          source scripts/setup.sh
+          dotnet build LumenUI/LumenUI.csproj -c Release 2>&1 | tee build.log
+      - name: Signaler les erreurs et avertissements
+        if: always()
+        run: |
+          [ -f build.log ] || exit 0
+          sed -nE 's#^.*/(LumenUI/[^(]+)\(([0-9]+),([0-9]+)\): (error|warning) ([^:]+): (.*) \[.*$#::\4 file=\1,line=\2,col=\3,title=\5::\6#p' build.log | sort -u
+          grep -E '(error|warning) [A-Z]+[0-9]+:' build.log | grep -vE '\([0-9]+,[0-9]+\): ' | sort -u | head -5 | sed 's/^/::error::/' || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LumenUI
+          path: LumenUI/bin/Release/
+          if-no-files-found: error
