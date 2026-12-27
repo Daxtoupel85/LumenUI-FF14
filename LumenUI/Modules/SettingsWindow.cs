@@ -92,8 +92,13 @@ public sealed class SettingsWindow(Plugin plugin)
 
             Theme.Section("Fenêtres du jeu");
             Check("Pouvoir les déplacer", ref cfg.GameWindowsMove);
-            Check("Les teinter aux couleurs du thème", ref cfg.GameWindowsSkin);
-            Slider("Force de la teinte", ref cfg.GameSkinStrength, 0, 1, "%.2f");
+            Check("Refaire leurs cadres et leurs fonds", ref cfg.GameWindowsSkin);
+            if (cfg.GameWindowsSkin && !plugin.Art.FramesLive)
+            {
+                Slider("Force de la teinte", ref cfg.GameSkinStrength, 0, 1, "%.2f");
+                ImGui.TextColored(Theme.Muted, "Simple teinte pour l'instant : les vrais fonds arrivent au prochain lancement du jeu, avec Penumbra.");
+            }
+
             ImGui.TextColored(Theme.Muted, "Prévu pour le thème sombre du jeu : sur un thème clair, le texte peut devenir illisible.");
             ImGui.Spacing();
 

@@ -66,6 +66,22 @@ public sealed class Canvas
                 Blend(x, y, c, 1f);
     }
 
+    /// <summary>Remplace les pixels d'un rectangle, transparence comprise.</summary>
+    public void Put(int x0, int y0, int x1, int y1, Ink c)
+    {
+        for (var y = Math.Max(0, y0); y < Math.Min(Height, y1); y++)
+        {
+            for (var x = Math.Max(0, x0); x < Math.Min(Width, x1); x++)
+            {
+                var i = (y * Width + x) * 4;
+                Pixels[i] = c.B;
+                Pixels[i + 1] = c.G;
+                Pixels[i + 2] = c.R;
+                Pixels[i + 3] = c.A;
+            }
+        }
+    }
+
     /// <summary>Contour tracé vers l'intérieur du rectangle.</summary>
     public void Frame(int x0, int y0, int x1, int y1, int t, Ink c)
     {

@@ -9,6 +9,7 @@ using System.Text;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Textures;
 using Dalamud.Interface.Textures.TextureWraps;
+using Dalamud.Plugin;
 using Dalamud.Plugin.Ipc;
 using LumenUI.Core;
 using Lumina.Data.Files;
@@ -23,7 +24,7 @@ namespace LumenUI.Modules;
 public sealed class GameArt : IDisposable
 {
     // À augmenter quand les dessins changent, pour refaire les images déjà enregistrées.
-    private const int ArtVersion = 1;
+    private const int ArtVersion = 2;
     private const int JobCount = 43;
     private const string Tag = "LumenUI";
     private const int Priority = 1000;
@@ -43,10 +44,16 @@ public sealed class GameArt : IDisposable
     private readonly Dictionary<uint, IDalamudTextureWrap?> wraps = [];
 
     private IEnumerator<bool>? work;
+    private readonly bool early; // images proposées avant que le jeu charge son interface
+    private readonly string earlyKey = "";
     private string folder = "";
+    private string registeredKey = "";
     private bool ready, registered, dirty = true;
 
     public string Status { get; private set; } = "En préparation";
+
+    /// <summary>Vrai si les fenêtres ont leurs vrais fonds LumenUI : la teinte est alors inutile.</summary>
+    public bool FramesLive => early && registered && Cfg.GameWindowsSkin;
 
     private static Config Cfg => Theme.Cfg;
 
@@ -61,6 +68,17 @@ public sealed class GameArt : IDisposable
         penumbraGone = pi.GetIpcSubscriber<object?>("Penumbra.Disposed");
         penumbraReady.Subscribe(Refresh);
         penumbraGone.Subscribe(OnPenumbraGone);
+
+        // Le jeu garde en mémoire les images de son interface dès qu'il les a chargées. Au démarrage,
+        // on propose donc tout de suite celles de la dernière session.
+        folder = Path.Combine(root, Fingerprint());
+        ready = File.Exists(Path.Combine(folder, "ok"));
+        if (!ready || pi.Reason != PluginLoadReason.Boot) return;
+        early = true;
+        Register();
+        early = registered;
+        earlyKey = registeredKey;
+        UpdateStatus();
     }
 
     public void Dispose()
@@ -77,6 +95,7 @@ public sealed class GameArt : IDisposable
     private void OnPenumbraGone()
     {
         registered = false;
+        registeredKey = "";
         Status = "Penumbra est arrêté";
     }
 
@@ -158,6 +177,19 @@ public sealed class GameArt : IDisposable
         }
 
         var palette = MakePalette();
+        foreach (var frame in Artwork.Frames)
+        {
+            // Le cadre actif reprend les limites du cadre inactif.
+            if (Load(UldPath(frame.Replace("selected", "normal") + "_corner", true)) is not { } corner) continue;
+            foreach (var part in Artwork.FrameParts)
+            {
+                if (Load(UldPath($"{frame}_{part}", true)) is { } source)
+                    Save(target, UldPath($"{frame}_{part}", true), Artwork.WindowPart(part, frame.EndsWith("selected", StringComparison.Ordinal), source.Width, source.Height, corner, palette));
+            }
+
+            yield return true;
+        }
+
         foreach (var name in Artwork.Buttons)
         {
             if (Load(UldPath(name, true)) is { } source && Artwork.Button(name, source, palette) is { } button)
@@ -211,6 +243,7 @@ public sealed class GameArt : IDisposable
         Line = ToInk(Theme.Lighten(Cfg.Background, 0.175f)),
         Accent = ToInk(Cfg.Accent),
         Text = ToInk(Theme.Text),
+        Window = new Ink(Cfg.Background.X, Cfg.Background.Y, Cfg.Background.Z, Cfg.Background.W),
     };
 
     /// <summary>Couleur du rôle d'un job, réglable dans les options.</summary>
@@ -233,7 +266,9 @@ public sealed class GameArt : IDisposable
         {
             var name = Path.GetFileName(file);
             var icon = name.StartsWith("ui_icon_", StringComparison.Ordinal);
-            if (icon ? !Cfg.JobIconsReplace : !Cfg.ButtonsReplace) continue;
+            var frame = IsFrame(name);
+            // Hors démarrage, les fenêtres mélangeraient anciens et nouveaux fonds : on garde la teinte jusqu'à la relance.
+            if (frame ? !(early && Cfg.GameWindowsSkin) : icon ? !Cfg.JobIconsReplace : !Cfg.ButtonsReplace) continue;
             // ui_icon_062000_062001_hr1.tex : seuls les séparateurs de dossier redeviennent des « / ».
             var path = icon ? $"ui/icon/{name[8..14]}/{name[15..]}" : $"ui/uld/{name[7..]}";
             result[path] = file;
@@ -242,10 +277,22 @@ public sealed class GameArt : IDisposable
         return result;
     }
 
+    private static bool IsFrame(string file) => Array.Exists(Artwork.Frames, f => file.StartsWith($"ui_uld_{f}_", StringComparison.Ordinal));
+
+    private string CurrentKey() => $"{folder}|{Cfg.JobIconsReplace}|{Cfg.ButtonsReplace}|{Cfg.GameWindowsSkin}";
+
+    private void UpdateStatus()
+    {
+        if (!registered) return;
+        Status = early && registeredKey == earlyKey ? "Actif" : "Prêt : relance le jeu pour voir les nouvelles images";
+    }
+
     private void Register()
     {
+        var key = CurrentKey();
+        if (registered && registeredKey == key) return;
         Unregister();
-        if (!Cfg.JobIconsReplace && !Cfg.ButtonsReplace)
+        if (!Cfg.JobIconsReplace && !Cfg.ButtonsReplace && !(early && Cfg.GameWindowsSkin))
         {
             Status = "Désactivé";
             return;
@@ -262,12 +309,13 @@ public sealed class GameArt : IDisposable
             var paths = Replacements();
             var code = addMod.InvokeFunc(Tag, paths, "", Priority);
             registered = code is 0 or 1;
+            registeredKey = registered ? key : "";
             var check = paths.Keys.FirstOrDefault();
             if (!registered) Status = $"Refusé par Penumbra (code {code})";
             else if (check != null && resolvePath.HasFunction && string.Equals(resolvePath.InvokeFunc(check), check, StringComparison.OrdinalIgnoreCase))
                 Status = "Ignoré par Penumbra : choisis une collection « Interface » dans ses réglages";
-            else Status = $"Actif ({paths.Count} images)";
-            Services.Log.Information("Images du jeu : {Status}", Status);
+            else UpdateStatus();
+            Services.Log.Information("Images du jeu : {Status} ({Count} images, au démarrage : {Early})", Status, paths.Count, early);
         }
         catch (Exception ex)
         {

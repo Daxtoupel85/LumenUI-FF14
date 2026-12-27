@@ -16,7 +16,7 @@ namespace LumenUI.Modules;
 /// Fenêtres et éléments du HUD du jeu : déplacement en mode édition et teinte aux couleurs du thème.
 /// Le jeu est modifié dans <see cref="Update"/> ; <see cref="Draw"/> ne travaille que sur des copies.
 /// </summary>
-public sealed class GameWindows
+public sealed class GameWindows(GameArt art)
 {
     private readonly record struct Target(string Name, string Label, Vector2 Position, Vector2 Size, bool Visible);
 
@@ -99,7 +99,7 @@ public sealed class GameWindows
     /// </summary>
     private unsafe void OnPreDraw(AddonEvent type, AddonArgs args)
     {
-        if (!Cfg.GameWindowsSkin) return;
+        if (!Cfg.GameWindowsSkin || art.FramesLive) return;
         var addon = (AtkUnitBase*)(nint)args.Addon;
         if (addon == null || !addon->IsReady || addon->WindowNode == null) return;
         Tint(addon, args.AddonName);
@@ -108,7 +108,7 @@ public sealed class GameWindows
     public unsafe void Update(bool editing)
     {
         if (!Cfg.GameWindowsMove && applied.Count > 0) RestorePositions();
-        if (!Cfg.GameWindowsSkin && colors.Count > 0) RestoreColors();
+        if ((!Cfg.GameWindowsSkin || art.FramesLive) && colors.Count > 0) RestoreColors();
         if (saveAt != 0 && Environment.TickCount64 >= saveAt) SaveNow();
 
         var found = new List<Target>();

@@ -20,7 +20,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly List<HudElement> hud;
     private readonly HashSet<string> reported = [];
     private readonly SettingsWindow settings;
-    private readonly GameWindows gameWindows = new();
+    private readonly GameWindows gameWindows;
     private bool bagsWereOpen, sheetWasOpen, nativeMapHidden;
 
     public bool Editing;
@@ -37,6 +37,7 @@ public sealed class Plugin : IDalamudPlugin
         settings = new SettingsWindow(this);
         Art = new GameArt();
         Character = new CharacterWindow(Art);
+        gameWindows = new GameWindows(Art);
         hud = [new Minimap(Art), Bar];
         gameWindows.Enable();
 
@@ -98,10 +99,14 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnUpdate(IFramework framework)
     {
-        var hide = config.MinimapEnabled && config.MinimapHideNative && Services.Client.IsLoggedIn;
-        if (hide || nativeMapHidden) SetNativeMapVisible(!hide);
-
         Guard("Images du jeu", Art.Update);
+        // LumenUI démarre avant l'interface du jeu : ne rien y chercher avant la connexion.
+        var loggedIn = Services.Client.IsLoggedIn;
+        if (!loggedIn && !nativeMapHidden) return;
+        var hide = config.MinimapEnabled && config.MinimapHideNative && loggedIn;
+        if (hide || nativeMapHidden) SetNativeMapVisible(!hide);
+        if (!loggedIn) return;
+
         Guard("Fenêtres du jeu", () => gameWindows.Update(Editing));
 
         var bags = AnyVisible(GameBags);
