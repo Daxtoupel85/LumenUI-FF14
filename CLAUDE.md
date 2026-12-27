@@ -16,6 +16,8 @@ Plugin Dalamud (API 15, .NET 10, C#) pour FF14 : suite d'interface modulaire à 
 - `LumenUI/Core/Snapping.cs` : aimantation, partagée avec les fenêtres du jeu
 - `LumenUI/Core/ItemView.cs` : copie d'un objet en lecture seule, case et infobulle
 - `LumenUI/Modules/` : un fichier par module, chacun désactivable dans `Config`
+- `LumenUI/Core/Canvas.cs`, `LumenUI/Core/Artwork.cs` : dessin des icônes et boutons, sans dépendance à Dalamud. Augmenter `ArtVersion` dans `GameArt` à chaque changement de dessin.
+- `LumenUI/Modules/GameArt.cs` : fabrique ces images et les propose au jeu par Penumbra (mod temporaire)
 - `LumenUI/Modules/GameWindows.cs` : déplacement et teinte des fenêtres du jeu, à la manière d'ElvUI
 
 ## Règles

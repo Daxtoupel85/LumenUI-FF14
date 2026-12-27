@@ -29,6 +29,12 @@ public sealed class SettingsWindow(Plugin plugin)
         dirty |= ImGui.IsItemDeactivatedAfterEdit();
     }
 
+    private void RoleColor(string label, ref Vector4 color)
+    {
+        ImGui.ColorEdit4(label, ref color, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoAlpha);
+        dirty |= ImGui.IsItemDeactivatedAfterEdit();
+    }
+
     public void Draw()
     {
         if (!Open) return;
@@ -91,6 +97,23 @@ public sealed class SettingsWindow(Plugin plugin)
             ImGui.TextColored(Theme.Muted, "Prévu pour le thème sombre du jeu : sur un thème clair, le texte peut devenir illisible.");
             ImGui.Spacing();
 
+            Theme.Section("Icônes et boutons du jeu");
+            Check("Remplacer les icônes de job", ref cfg.JobIconsReplace);
+            Check("Remplacer les boutons et le menu principal", ref cfg.ButtonsReplace);
+            Check("Icônes de job sur fond sombre", ref cfg.JobIconsDark);
+            RoleColor("Tank", ref cfg.RoleTank);
+            ImGui.SameLine();
+            RoleColor("Soigneur", ref cfg.RoleHealer);
+            ImGui.SameLine();
+            RoleColor("DPS", ref cfg.RoleDamage);
+            ImGui.SameLine();
+            RoleColor("Artisan", ref cfg.RoleCrafter);
+            ImGui.SameLine();
+            RoleColor("Récolteur", ref cfg.RoleGatherer);
+            ImGui.TextColored(Theme.Muted, $"État : {plugin.Art.Status}");
+            ImGui.TextColored(Theme.Muted, "Passe par Penumbra. Après un changement, relance le jeu pour tout voir.");
+            ImGui.Spacing();
+
             Theme.Section("Mini-carte");
             Slider("Taille", ref cfg.MinimapSize, 140, 450, "%.0f");
             Slider("Zoom", ref cfg.MinimapZoom, 0.4f, 6, "%.1f");
@@ -115,6 +138,7 @@ public sealed class SettingsWindow(Plugin plugin)
         dirty = false;
         cfg.Save();
         plugin.Bar.Invalidate();
+        plugin.Art.Refresh();
     }
 
     /// <summary>Rappel en haut de l'écran pendant le mode déplacement, pour pouvoir en sortir options fermées.</summary>

@@ -25,7 +25,8 @@ public sealed class Plugin : IDalamudPlugin
 
     public bool Editing;
     public InventoryWindow Inventory { get; } = new();
-    public CharacterWindow Character { get; } = new();
+    public CharacterWindow Character { get; }
+    public GameArt Art { get; }
     public InfoBar Bar { get; } = new();
 
     public Plugin(IDalamudPluginInterface pluginInterface)
@@ -34,7 +35,10 @@ public sealed class Plugin : IDalamudPlugin
         config = pluginInterface.GetPluginConfig() as Config ?? new Config();
         Theme.Cfg = config;
         settings = new SettingsWindow(this);
-        hud = [new Minimap(), Bar];
+        Art = new GameArt();
+        Character = new CharacterWindow(Art);
+        hud = [new Minimap(Art), Bar];
+        gameWindows.Enable();
 
         Services.Commands.AddHandler(Command, new CommandInfo(OnCommand)
         {
@@ -55,6 +59,8 @@ public sealed class Plugin : IDalamudPlugin
         Services.Interface.UiBuilder.OpenConfigUi -= ToggleSettings;
         Services.Interface.UiBuilder.OpenMainUi -= ToggleInventory;
         Services.Commands.RemoveHandler(Command);
+        gameWindows.Disable();
+        Art.Dispose();
         Services.Framework.RunOnFrameworkThread(() =>
         {
             if (nativeMapHidden) SetNativeMapVisible(true);
@@ -95,6 +101,7 @@ public sealed class Plugin : IDalamudPlugin
         var hide = config.MinimapEnabled && config.MinimapHideNative && Services.Client.IsLoggedIn;
         if (hide || nativeMapHidden) SetNativeMapVisible(!hide);
 
+        Guard("Images du jeu", Art.Update);
         Guard("Fenêtres du jeu", () => gameWindows.Update(Editing));
 
         var bags = AnyVisible(GameBags);

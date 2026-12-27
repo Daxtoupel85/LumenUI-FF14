@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Game.Addon.Lifecycle;
+using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Interface.Utility;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
@@ -87,6 +89,22 @@ public sealed class GameWindows
 
     private static Config Cfg => Theme.Cfg;
 
+    public void Enable() => Services.Addons.RegisterListener(AddonEvent.PreDraw, OnPreDraw);
+
+    public void Disable() => Services.Addons.UnregisterListener(AddonEvent.PreDraw, OnPreDraw);
+
+    /// <summary>
+    /// Teinte posée juste avant l'affichage : pendant une animation (déplacement, changement de fenêtre active),
+    /// le jeu remet ses couleurs à chaque image, après Framework.Update.
+    /// </summary>
+    private unsafe void OnPreDraw(AddonEvent type, AddonArgs args)
+    {
+        if (!Cfg.GameWindowsSkin) return;
+        var addon = (AtkUnitBase*)(nint)args.Addon;
+        if (addon == null || !addon->IsReady || addon->WindowNode == null) return;
+        Tint(addon, args.AddonName);
+    }
+
     public unsafe void Update(bool editing)
     {
         if (!Cfg.GameWindowsMove && applied.Count > 0) RestorePositions();
@@ -99,7 +117,7 @@ public sealed class GameWindows
         // L'éditeur de HUD du jeu garde la main tant qu'il est ouvert.
         var layout = Services.Gui.GetAddonByName("_HudLayoutScreen");
         var move = Cfg.GameWindowsMove && screen.X > 0 && screen.Y > 0 && (layout.IsNull || !layout.IsVisible);
-        if (manager != null && (move || Cfg.GameWindowsSkin))
+        if (manager != null && move)
         {
             var entries = manager->AllLoadedUnitsList.Entries;
             var count = Math.Min(manager->AllLoadedUnitsList.Count, entries.Length);
@@ -112,8 +130,7 @@ public sealed class GameWindows
                 var visible = addon->IsVisible && addon->RootNode->IsVisible();
                 if (isWindow && !visible) continue;
                 var name = addon->NameString;
-                if (isWindow && Cfg.GameWindowsSkin) Tint(addon, name);
-                if (!move || !IsMovable(name, isWindow)) continue;
+                if (!IsMovable(name, isWindow)) continue;
                 var size = new Vector2(addon->GetScaledWidth(true), addon->GetScaledHeight(true));
                 if (size.X < 8 || size.Y < 8 || (size.X >= screen.X * 0.95f && size.Y >= screen.Y * 0.95f)) continue;
                 if (!seen.Add(name)) continue;

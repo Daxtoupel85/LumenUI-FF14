@@ -10,7 +10,7 @@ using LuminaMarker = Lumina.Excel.Sheets.MapMarker;
 
 namespace LumenUI.Modules;
 
-public sealed class Minimap() : HudElement("minimap", "Mini-carte", new Vector2(0.92f, 0.16f))
+public sealed class Minimap(GameArt art) : HudElement("minimap", "Mini-carte", new Vector2(0.92f, 0.16f))
 {
     private const float TextureSize = 2048f;
 
@@ -173,7 +173,7 @@ public sealed class Minimap() : HudElement("minimap", "Mini-carte", new Vector2(
         Arrow(1f, Theme.Text);
     }
 
-    private static void DrawParty(ImDrawListPtr dl, uint self, Func<Vector2, Vector2> toScreen, Func<Vector2, float, bool> visible, Vector2 mouse, float s, ref string? hover)
+    private void DrawParty(ImDrawListPtr dl, uint self, Func<Vector2, Vector2> toScreen, Func<Vector2, float, bool> visible, Vector2 mouse, float s, ref string? hover)
     {
         var map = Services.Data.GetExcelSheet<LuminaMap>().GetRowOrDefault(Services.Client.MapId);
         if (map is not { } m) return;
@@ -183,10 +183,15 @@ public sealed class Minimap() : HudElement("minimap", "Mini-carte", new Vector2(
             if (member.EntityId == self || member.Territory.RowId != Services.Client.TerritoryType) continue;
             var pos = member.GameObject?.Position ?? member.Position;
             var p = toScreen(WorldToPixel(new Vector2(pos.X, pos.Z), new Vector2(m.OffsetX, m.OffsetY), scale));
-            if (!visible(p, 6 * s)) continue;
-            dl.AddCircleFilled(p, 6 * s, Theme.U32(new Vector4(0, 0, 0, 0.85f)));
-            dl.AddCircleFilled(p, 4.5f * s, Theme.U32(Cfg.Accent));
-            if (Vector2.Distance(mouse, p) < 8 * s) hover = member.Name.TextValue;
+            var half = 8 * s;
+            if (!visible(p, half)) continue;
+            if (!art.DrawJob(dl, member.ClassJob.RowId, p - new Vector2(half), p + new Vector2(half)))
+            {
+                dl.AddCircleFilled(p, 6 * s, Theme.U32(new Vector4(0, 0, 0, 0.85f)));
+                dl.AddCircleFilled(p, 4.5f * s, Theme.U32(Cfg.Accent));
+            }
+
+            if (Vector2.Distance(mouse, p) < half) hover = member.Name.TextValue;
         }
     }
 

@@ -10,7 +10,7 @@ using LumenUI.Core;
 
 namespace LumenUI.Modules;
 
-public sealed class CharacterWindow
+public sealed class CharacterWindow(GameArt art)
 {
     // L'index est celui du conteneur EquippedItems ; 5 (ceinture) n'existe plus.
     private static readonly (int Slot, string Label)[] Left =
@@ -136,6 +136,13 @@ public sealed class CharacterWindow
 
     private void DrawStats(ClassJob? job)
     {
+        if (job is { } current)
+        {
+            var side = 44 * Theme.Scale;
+            var corner = ImGui.GetCursorScreenPos() + new Vector2(ImGui.GetContentRegionAvail().X - side, 0);
+            art.DrawJob(ImGui.GetWindowDrawList(), current.RowId, corner, corner + new Vector2(side));
+        }
+
         ImGui.TextColored(Theme.Muted, "Niveau d'objet moyen");
         ImGui.SetWindowFontScale(1.7f);
         ImGui.TextUnformatted(AverageItemLevel().ToString());

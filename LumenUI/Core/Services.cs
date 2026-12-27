@@ -15,6 +15,7 @@ public sealed class Services
     [PluginService] public static IPlayerState Player { get; private set; } = null!;
     [PluginService] public static IObjectTable Objects { get; private set; } = null!;
     [PluginService] public static IPartyList Party { get; private set; } = null!;
+    [PluginService] public static IAddonLifecycle Addons { get; private set; } = null!;
     [PluginService] public static IGameGui Gui { get; private set; } = null!;
     [PluginService] public static IFramework Framework { get; private set; } = null!;
     [PluginService] public static IPluginLog Log { get; private set; } = null!;

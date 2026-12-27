@@ -13,6 +13,12 @@ Version de développement. Les plugins tiers ne sont pas autorisés par Square E
 | `/lumen perso` | Fiche personnage |
 | `/lumen edit` | Déplacer les éléments et les fenêtres du jeu (Maj coupe l'aimantation, clic droit rend sa place à une fenêtre du jeu) |
 
+## Icônes et boutons
+
+Les icônes de job, les boutons des fenêtres et le menu principal sont redessinés en carrés plats, aux couleurs du thème. Il faut [Penumbra](https://github.com/xivdev/Penumbra) avec une collection « Interface ». Les images sont fabriquées sur ton PC à partir de celles du jeu : aucun fichier du jeu n'est modifié ni distribué. Relance le jeu après un changement pour tout voir.
+
+Style inspiré de [Frost UI](https://github.com/Sevii77/frost_ui), de Sevii77 ; aucune de ses images n'est reprise.
+
 ## Développer sous Windows
 
 1. Installer XIVLauncher (lancé une fois avec Dalamud), Git et le SDK .NET 10.

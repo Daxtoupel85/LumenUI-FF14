@@ -51,6 +51,16 @@ public sealed class Config : IPluginConfiguration
     // Coin haut gauche de chaque fenêtre du jeu déplacée, en fraction de l'écran.
     public Dictionary<string, Vector2> GamePositions = new();
 
+    // Images du jeu redessinées, appliquées par Penumbra
+    public bool JobIconsReplace = true;
+    public bool JobIconsDark;
+    public bool ButtonsReplace = true;
+    public Vector4 RoleTank = new(0.22f, 0.42f, 0.86f, 1f);
+    public Vector4 RoleHealer = new(0.24f, 0.66f, 0.34f, 1f);
+    public Vector4 RoleDamage = new(0.80f, 0.25f, 0.27f, 1f);
+    public Vector4 RoleCrafter = new(0.58f, 0.40f, 0.80f, 1f);
+    public Vector4 RoleGatherer = new(0.80f, 0.62f, 0.24f, 1f);
+
     // Barre d'infos
     public bool BarClock = true;
     public bool BarEorzea = true;
