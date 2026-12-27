@@ -170,7 +170,7 @@ public sealed class GameWindows
 
     private unsafe void Place(AtkUnitBase* addon, string name, Vector2 size, bool isWindow)
     {
-        var current = (addon->X, addon->Y);
+        (short X, short Y) current = (addon->X, addon->Y);
         var ours = applied.TryGetValue(name, out var last) && last == current;
         var frames = openFrames.GetValueOrDefault(name);
         if (isWindow) openFrames[name] = Math.Min(frames + 1, SettleFrames);
