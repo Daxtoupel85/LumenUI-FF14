@@ -1,0 +1,27 @@
+name: Publication
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compiler
+        run: |
+          source scripts/setup.sh
+          # Le tag donne le numéro de version : v0.1.1 devient 0.1.1.
+          dotnet build LumenUI/LumenUI.csproj -c Release -p:Version="${GITHUB_REF_NAME#v}"
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          out=LumenUI/bin/Release/LumenUI
+          bash scripts/make-repo-json.sh "$out/LumenUI.json" "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" > repo.json
+          gh release create "$GITHUB_REF_NAME" "$out/latest.zip" repo.json --title "LumenUI ${GITHUB_REF_NAME#v}" --generate-notes
