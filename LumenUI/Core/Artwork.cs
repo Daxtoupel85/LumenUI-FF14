@@ -299,7 +299,7 @@ public static class Artwork
                 Badge(c, source, 86, 292, 146, 352, false, false, p);
                 Badge(c, source, 182, 180, 242, 240, false, false, p);
                 Badge(c, source, 182, 252, 242, 312, false, false, p);
-                c.Put(178, 320, 222, 362, new Ink(0, 0, 0, 0));
+                c.Put(178, 320, 222, 370, new Ink(0, 0, 0, 0));
                 Slot(c, 182, 324, 218, 356, p);
                 c.Put(0, 384, 200, 434, new Ink(0, 0, 0, 0));
                 Badge(c, source, 6, 388, 94, 428, false, false, p);
