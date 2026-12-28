@@ -101,7 +101,7 @@ public static class Theme
         }
 
         ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - h);
-        if (IconButton("##close", FontAwesomeIcon.Times, "Fermer")) open = false;
+        if (IconButton("##close", FontAwesomeIcon.Times, "Close")) open = false;
         ImGui.Dummy(new Vector2(0, 2 * s));
     }
 

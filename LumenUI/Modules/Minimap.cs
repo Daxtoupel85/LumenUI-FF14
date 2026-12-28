@@ -10,7 +10,7 @@ using LuminaMarker = Lumina.Excel.Sheets.MapMarker;
 
 namespace LumenUI.Modules;
 
-public sealed class Minimap(GameArt art) : HudElement("minimap", "Mini-carte", new Vector2(0.92f, 0.16f))
+public sealed class Minimap(GameArt art) : HudElement("minimap", "Minimap", new Vector2(0.92f, 0.16f))
 {
     private const float TextureSize = 2048f;
 
@@ -125,7 +125,7 @@ public sealed class Minimap(GameArt art) : HudElement("minimap", "Mini-carte", n
         Border(dl, min, max, rounding);
 
         var coord = PixelToCoord(playerPixel, mapScale);
-        var text = $"{coord.X:0.0}  {coord.Y:0.0}";
+        var text = FormattableString.Invariant($"{coord.X:0.0}  {coord.Y:0.0}");
         var ts = ImGui.CalcTextSize(text);
         Theme.ShadowText(dl, new Vector2(middle.X - ts.X / 2, max.Y - ts.Y - 7 * s), Theme.Text, text);
         if (placeName.Length > 0)

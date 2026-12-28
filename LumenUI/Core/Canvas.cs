@@ -41,7 +41,7 @@ public sealed class Canvas
         Width = width;
         Height = height;
         Pixels = pixels ?? new byte[width * height * 4];
-        if (Pixels.Length < width * height * 4) throw new ArgumentException("Image incomplète");
+        if (Pixels.Length < width * height * 4) throw new ArgumentException("Incomplete image");
     }
 
     /// <summary>Pose une couleur par-dessus le pixel, selon sa transparence et la couverture donnée.</summary>

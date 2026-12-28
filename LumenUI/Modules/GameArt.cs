@@ -52,7 +52,7 @@ public sealed class GameArt : IDisposable
     private bool ready, registered, ignored, dirty = true;
     private long checkAt; // 0 : rien à vérifier
 
-    public string Status { get; private set; } = "En préparation";
+    public string Status { get; private set; } = "Preparing";
 
     /// <summary>Vrai si les fenêtres ont leurs vrais fonds LumenUI : la teinte est alors inutile.</summary>
     public bool FramesLive => early && registered && !ignored && Cfg.GameWindowsSkin;
@@ -98,7 +98,7 @@ public sealed class GameArt : IDisposable
     {
         registered = false;
         registeredKey = "";
-        Status = "Penumbra est arrêté";
+        Status = "Penumbra is stopped";
     }
 
     public void Update()
@@ -135,7 +135,7 @@ public sealed class GameArt : IDisposable
         folder = next;
         ready = false;
         ClearWraps();
-        Status = "En préparation";
+        Status = "Preparing";
         work = Build(next).GetEnumerator();
     }
 
@@ -307,14 +307,14 @@ public sealed class GameArt : IDisposable
         // Tant que c'est refusé on redemande : le joueur peut choisir une collection entre-temps.
         if (!ignored) checkAt = 0;
         UpdateStatus();
-        if (!ignored || !before) Services.Log.Information("Images du jeu, vérifié auprès de Penumbra : {Status}", Status);
+        if (!ignored || !before) Services.Log.Information("Game images, checked with Penumbra: {Status}", Status);
     }
 
     private void UpdateStatus()
     {
         if (!registered) return;
-        if (ignored) Status = "Ignoré par Penumbra : choisis une collection « Interface » dans ses réglages";
-        else Status = early && registeredKey == earlyKey ? "Actif" : "Prêt : relance le jeu pour voir les nouvelles images";
+        if (ignored) Status = "Ignored by Penumbra: pick an Interface collection in its settings";
+        else Status = early && registeredKey == earlyKey ? "Active" : "Ready: restart the game to see the new images";
     }
 
     private void Register()
@@ -324,13 +324,13 @@ public sealed class GameArt : IDisposable
         Unregister();
         if (!Cfg.JobIconsReplace && !Cfg.ButtonsReplace && !(early && Cfg.GameWindowsSkin))
         {
-            Status = "Désactivé";
+            Status = "Disabled";
             return;
         }
 
         if (!addMod.HasFunction)
         {
-            Status = "Penumbra n'est pas actif : le jeu garde ses images";
+            Status = "Penumbra is not running: the game keeps its own images";
             return;
         }
 
@@ -341,14 +341,14 @@ public sealed class GameArt : IDisposable
             registered = code is 0 or 1;
             registeredKey = registered ? key : "";
             checkAt = Environment.TickCount64 + CheckDelay;
-            if (!registered) Status = $"Refusé par Penumbra (code {code})";
+            if (!registered) Status = $"Rejected by Penumbra (code {code})";
             else UpdateStatus();
-            Services.Log.Information("Images du jeu proposées : {Status} ({Count} images, au démarrage : {Early})", Status, paths.Count, early);
+            Services.Log.Information("Game images registered: {Status} ({Count} images, at startup: {Early})", Status, paths.Count, early);
         }
         catch (Exception ex)
         {
-            Status = "Erreur avec Penumbra, voir /xllog";
-            Services.Log.Error(ex, "Penumbra n'a pas accepté les images de LumenUI");
+            Status = "Penumbra error, see /xllog";
+            Services.Log.Error(ex, "Penumbra did not accept the LumenUI images");
         }
     }
 
@@ -362,7 +362,7 @@ public sealed class GameArt : IDisposable
         }
         catch (Exception ex)
         {
-            Services.Log.Warning(ex, "Penumbra n'a pas retiré les images de LumenUI");
+            Services.Log.Warning(ex, "Penumbra did not remove the LumenUI images");
         }
     }
 

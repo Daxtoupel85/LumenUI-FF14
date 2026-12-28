@@ -111,14 +111,14 @@ public sealed class Checklist
         if (quests != null && level >= TribeLevel)
         {
             var left = quests->GetBeastTribeAllowance();
-            daily.Add(new Line("tribes", "Quêtes des tribus", left == 0 ? "" : $"reste {left}", left == 0));
+            daily.Add(new Line("tribes", "Allied Society Quests", left == 0 ? "" : $"{left} left", left == 0));
         }
 
         var deliveries = SatisfactionSupplyManager.Instance();
         if (deliveries != null && level >= DeliveryLevel)
         {
             var left = deliveries->GetRemainingAllowances();
-            weekly.Add(new Line("deliveries", "Livraisons personnalisées", left <= 0 ? "" : $"reste {left}", left <= 0));
+            weekly.Add(new Line("deliveries", "Custom Deliveries", left <= 0 ? "" : $"{left} left", left <= 0));
         }
 
         var player = PlayerState.Instance();
@@ -126,7 +126,7 @@ public sealed class Checklist
         {
             if (!player->HasWeeklyBingoJournal || player->IsWeeklyBingoExpired())
             {
-                weekly.Add(new Line("bingo", "Wondrous Tails", "journal à prendre", false));
+                weekly.Add(new Line("bingo", "Wondrous Tails", "pick up journal", false));
             }
             else
             {
@@ -140,7 +140,7 @@ public sealed class Checklist
         if (inventory != null && limit > 0 && level >= TomestoneLevel)
         {
             var count = inventory->GetWeeklyAcquiredTomestoneCount();
-            weekly.Add(new Line("tomestones", "Mémoquartz de la semaine", $"{count} / {limit}", count >= limit));
+            weekly.Add(new Line("tomestones", "Weekly Tomestones", $"{count} / {limit}", count >= limit));
         }
     }
 
@@ -149,8 +149,8 @@ public sealed class Checklist
         if (!Cfg.ManualSeeded)
         {
             Cfg.ManualSeeded = true;
-            Cfg.ManualTasks.Add(new ManualTask { Id = "mini", Name = "Mini-cactpot" });
-            Cfg.ManualTasks.Add(new ManualTask { Id = "challenge", Name = "Carnet de défis", Weekly = true });
+            Cfg.ManualTasks.Add(new ManualTask { Id = "mini", Name = "Mini Cactpot" });
+            Cfg.ManualTasks.Add(new ManualTask { Id = "challenge", Name = "Challenge Log", Weekly = true });
             Cfg.Save();
         }
 
@@ -188,22 +188,22 @@ public sealed class Checklist
         foreach (var r in store.Retainers)
         {
             var over = r.Busy && r.End <= now;
-            var value = !r.Busy ? "sans tâche" : over ? "terminé" : Duration(TimeSpan.FromSeconds(r.End - now));
+            var value = !r.Busy ? "no venture" : over ? "complete" : Duration(TimeSpan.FromSeconds(r.End - now));
             retainers.Add(new Line($"retainer_{r.Name}", r.Name, value, r.Busy && !over, over));
             if (over && announced.Add($"{Services.Player.ContentId}_{r.Name}_{r.End}")) finished.Add(r.Name);
         }
 
-        if (finished.Count > 0) Notify(finished.Count == 1 ? "Un servant a terminé" : $"{finished.Count} servants ont terminé", string.Join(", ", finished));
+        if (finished.Count > 0) Notify(finished.Count == 1 ? "A retainer has returned" : $"{finished.Count} retainers have returned", string.Join(", ", finished));
     }
 
     private void AddAlerts()
     {
         var low = GameData.LowestCondition();
-        Alert("condition", low < LowCondition, "Équipement usé", $"{low:0} %");
+        Alert("condition", low < LowCondition, "Gear needs repair", $"{low:0}%");
         var (used, total) = GameData.BagSlots();
-        Alert("bags", total > 0 && total - used <= FewSlots, "Sacs presque pleins", $"{total - used} libre(s)");
+        Alert("bags", total > 0 && total - used <= FewSlots, "Bags almost full", $"{total - used} free");
         var ready = GameData.FullSpiritbond();
-        Alert("spiritbond", ready > 0, "Matéria à extraire", $"{ready} pièce(s)");
+        Alert("spiritbond", ready > 0, "Materia ready to extract", ready == 1 ? "1 item" : $"{ready} items");
     }
 
     /// <summary>Une alerte n'est annoncée qu'à son apparition, pas à chaque rafraîchissement.</summary>
@@ -227,7 +227,7 @@ public sealed class Checklist
     }
 
     private static string Duration(TimeSpan t) =>
-        t.TotalDays >= 1 ? $"{(int)t.TotalDays} j {t.Hours} h" : t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes:00}" : $"{Math.Max(1, (int)Math.Ceiling(t.TotalMinutes))} min";
+        t.TotalDays >= 1 ? $"{(int)t.TotalDays}d {t.Hours}h" : t.TotalHours >= 1 ? $"{(int)t.TotalHours}h {t.Minutes:00}m" : $"{Math.Max(1, (int)Math.Ceiling(t.TotalMinutes))}m";
 
     public void Draw()
     {
@@ -235,18 +235,18 @@ public sealed class Checklist
         var s = Theme.Scale;
         ImGui.SetNextWindowSize(new Vector2(310, 520) * s, ImGuiCond.FirstUseEver);
         ImGui.SetNextWindowSizeConstraints(new Vector2(240, 160) * s, new Vector2(700, 2000) * s);
-        if (ImGui.Begin("Pense-bête##lumen_checklist", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoCollapse))
+        if (ImGui.Begin("Checklist##lumen_checklist", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoCollapse))
         {
             var open = true;
-            Theme.Header("Pense-bête", Remaining == 0 ? "tout est fait" : $"{Remaining} à faire", ref open);
+            Theme.Header("Checklist", Remaining == 0 ? "all done" : $"{Remaining} left", ref open);
             if (!open) Toggle();
             var utc = DateTime.UtcNow;
-            Group("Alertes", alerts, null);
-            Group("Servants", retainers, null);
-            if (retainers.Count == 0) ImGui.TextColored(Theme.Muted, "Servants : sonne une cloche une fois pour les voir ici.");
+            Group("Alerts", alerts, null);
+            Group("Retainers", retainers, null);
+            if (retainers.Count == 0) ImGui.TextColored(Theme.Muted, "Retainers: use a summoning bell once to list them here.");
             Group("Roulettes", roulettes, Duration(LastDaily(utc).AddDays(1) - utc));
-            Group("Aujourd'hui", daily, Duration(LastDaily(utc).AddDays(1) - utc));
-            Group("Cette semaine", weekly, Duration(LastWeekly(utc).AddDays(7) - utc));
+            Group("Daily", daily, Duration(LastDaily(utc).AddDays(1) - utc));
+            Group("Weekly", weekly, Duration(LastWeekly(utc).AddDays(7) - utc));
             DrawFooter();
         }
 
@@ -257,7 +257,7 @@ public sealed class Checklist
     {
         var shown = lines.Where(l => !Cfg.ChecklistHidden.Contains(l.Id)).ToList();
         if (shown.Count == 0) return;
-        Theme.Section(title, reset == null ? null : $"{shown.Count(l => l.Done)} / {shown.Count}  -  encore {reset}");
+        Theme.Section(title, reset == null ? null : $"{shown.Count(l => l.Done)} / {shown.Count}  -  resets in {reset}");
         // Un servant en route n'est pas une tâche faite : il reste toujours affiché.
         var hideDone = Cfg.ChecklistHideDone && reset != null;
         foreach (var line in shown)
@@ -298,7 +298,7 @@ public sealed class Checklist
         dl.AddText(new Vector2(max.X - width - 4 * s, top), Theme.U32(line.Warn ? Theme.Warning : Theme.Muted), line.Value);
 
         if (line.Task is not { } task) return;
-        if (hovered) ImGui.SetTooltip("Clic : cocher ou décocher");
+        if (hovered) ImGui.SetTooltip("Click to check or uncheck");
         if (!clicked) return;
         var store = Cfg.Character(Services.Player.ContentId);
         if (line.Done) store.Done.Remove(task.Id);
@@ -309,13 +309,13 @@ public sealed class Checklist
     private void Menu(Line line)
     {
         if (!ImGui.BeginPopupContextItem($"##menu_{line.Id}")) return;
-        if (ImGui.MenuItem("Masquer cette ligne"))
+        if (ImGui.MenuItem("Hide this line"))
         {
             Cfg.ChecklistHidden.Add(line.Id);
             Changed();
         }
 
-        if (line.Task is { } task && ImGui.MenuItem("Supprimer cette tâche"))
+        if (line.Task is { } task && ImGui.MenuItem("Delete this task"))
         {
             Cfg.ManualTasks.RemoveAll(t => t.Id == task.Id);
             Changed();
@@ -326,23 +326,23 @@ public sealed class Checklist
 
     private void DrawFooter()
     {
-        if (ImGui.Button("Ajouter une tâche")) ImGui.OpenPopup("##newtask");
+        if (ImGui.Button("Add a task")) ImGui.OpenPopup("##newtask");
         if (Cfg.ChecklistHidden.Count > 0)
         {
             ImGui.SameLine();
-            if (ImGui.Button("Tout réafficher"))
+            if (ImGui.Button("Show all again"))
             {
                 Cfg.ChecklistHidden.Clear();
                 Changed();
             }
         }
 
-        if (ImGui.Checkbox("Cacher ce qui est fait", ref Cfg.ChecklistHideDone)) Cfg.Save();
+        if (ImGui.Checkbox("Hide completed", ref Cfg.ChecklistHideDone)) Cfg.Save();
         if (!ImGui.BeginPopup("##newtask")) return;
         ImGui.SetNextItemWidth(220 * Theme.Scale);
-        ImGui.InputTextWithHint("##name", "Nom de la tâche", ref newTask, 60);
-        ImGui.Checkbox("Chaque semaine (sinon chaque jour)", ref newWeekly);
-        if (ImGui.Button("Ajouter") && newTask.Trim().Length > 0)
+        ImGui.InputTextWithHint("##name", "Task name", ref newTask, 60);
+        ImGui.Checkbox("Weekly (daily otherwise)", ref newWeekly);
+        if (ImGui.Button("Add") && newTask.Trim().Length > 0)
         {
             Cfg.ManualTasks.Add(new ManualTask { Id = Guid.NewGuid().ToString("N"), Name = newTask.Trim(), Weekly = newWeekly });
             newTask = "";

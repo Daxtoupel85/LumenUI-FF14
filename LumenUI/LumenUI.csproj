@@ -9,8 +9,8 @@
     <Author>LumenUI</Author>
     <Name>LumenUI</Name>
     <InternalName>LumenUI</InternalName>
-    <Punchline>Une interface modulaire : inventaire, fiche perso, mini-carte, pense-bête, collections.</Punchline>
-    <Description>Suite d'interface modulaire. /lumen pour les options.</Description>
+    <Punchline>A modular interface: inventory, character sheet, minimap, checklist, collections.</Punchline>
+    <Description>Modular interface suite. Use /lumen for the options.</Description>
     <Tags>ui;inventory;minimap;character</Tags>
     <!-- SourceLink refuse les dépôts Git au format SHA-256, comme celui-ci. -->
     <EnableSourceLink>false</EnableSourceLink>

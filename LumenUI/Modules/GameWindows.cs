@@ -26,47 +26,47 @@ public sealed class GameWindows(GameArt art)
 
     private static readonly Dictionary<string, string> Labels = new()
     {
-        ["_ActionCross"] = "Barre croisée",
-        ["_ActionDoubleCrossL"] = "Barre croisée gauche",
-        ["_ActionDoubleCrossR"] = "Barre croisée droite",
-        ["_ParameterWidget"] = "PV et PM",
-        ["_PartyList"] = "Équipe",
+        ["_ActionCross"] = "Cross Hotbar",
+        ["_ActionDoubleCrossL"] = "Left Cross Hotbar",
+        ["_ActionDoubleCrossR"] = "Right Cross Hotbar",
+        ["_ParameterWidget"] = "HP and MP",
+        ["_PartyList"] = "Party List",
         ["_AllianceList1"] = "Alliance 1",
         ["_AllianceList2"] = "Alliance 2",
-        ["_EnemyList"] = "Ennemis",
-        ["_TargetInfo"] = "Cible",
-        ["_TargetInfoMainTarget"] = "Cible : vie",
-        ["_TargetInfoBuffDebuff"] = "Cible : effets",
-        ["_TargetInfoCastBar"] = "Cible : incantation",
-        ["_FocusTargetInfo"] = "Cible de focalisation",
-        ["_CastBar"] = "Incantation",
-        ["_LimitBreak"] = "Transcendance",
-        ["_Exp"] = "Expérience",
-        ["_Status"] = "Effets",
-        ["_NaviMap"] = "Mini-carte du jeu",
-        ["_DTR"] = "Infos serveur",
-        ["_Money"] = "Gils",
-        ["_BagWidget"] = "Place dans les sacs",
-        ["_MainCommand"] = "Menu principal",
-        ["_ToDoList"] = "Suivi des quêtes",
+        ["_EnemyList"] = "Enemy List",
+        ["_TargetInfo"] = "Target",
+        ["_TargetInfoMainTarget"] = "Target HP",
+        ["_TargetInfoBuffDebuff"] = "Target Status",
+        ["_TargetInfoCastBar"] = "Target Cast Bar",
+        ["_FocusTargetInfo"] = "Focus Target",
+        ["_CastBar"] = "Cast Bar",
+        ["_LimitBreak"] = "Limit Break",
+        ["_Exp"] = "Experience",
+        ["_Status"] = "Status Effects",
+        ["_NaviMap"] = "Game Minimap",
+        ["_DTR"] = "Server Info",
+        ["_Money"] = "Gil",
+        ["_BagWidget"] = "Inventory Grid",
+        ["_MainCommand"] = "Main Menu",
+        ["_ToDoList"] = "Duty List",
         ["_Notification"] = "Notifications",
-        ["ScenarioTree"] = "Épopée",
-        ["ChatLog"] = "Discussion",
-        ["Talk"] = "Dialogues",
-        ["Character"] = "Personnage",
-        ["Inventory"] = "Inventaire",
-        ["InventoryLarge"] = "Inventaire",
-        ["InventoryExpansion"] = "Inventaire",
-        ["ArmouryBoard"] = "Arsenal",
-        ["AreaMap"] = "Carte",
-        ["Currency"] = "Monnaies",
-        ["Teleport"] = "Téléportation",
-        ["Social"] = "Contacts",
-        ["ContentsFinder"] = "Outil de mission",
-        ["RecipeNote"] = "Carnet d'artisanat",
-        ["ActionMenu"] = "Actions",
+        ["ScenarioTree"] = "Scenario Guide",
+        ["ChatLog"] = "Chat",
+        ["Talk"] = "Dialogue",
+        ["Character"] = "Character",
+        ["Inventory"] = "Inventory",
+        ["InventoryLarge"] = "Inventory",
+        ["InventoryExpansion"] = "Inventory",
+        ["ArmouryBoard"] = "Armoury Chest",
+        ["AreaMap"] = "Map",
+        ["Currency"] = "Currency",
+        ["Teleport"] = "Teleport",
+        ["Social"] = "Social",
+        ["ContentsFinder"] = "Duty Finder",
+        ["RecipeNote"] = "Crafting Log",
+        ["ActionMenu"] = "Actions & Traits",
         ["Macro"] = "Macros",
-        ["GearSetList"] = "Tenues",
+        ["GearSetList"] = "Gear Sets",
     };
 
     // Affichés en mode édition même quand ils sont vides, pour pouvoir les placer hors combat.
@@ -176,10 +176,10 @@ public sealed class GameWindows(GameArt art)
     private static string LabelOf(string name)
     {
         if (Labels.TryGetValue(name, out var label)) return label;
-        if (name == "_ActionBar") return "Barre d'actions 1";
-        if (name.StartsWith("_ActionBar", StringComparison.Ordinal) && int.TryParse(name.AsSpan(10), out var bar)) return $"Barre d'actions {bar + 1}";
-        if (name.StartsWith("_StatusCustom", StringComparison.Ordinal)) return "Effets " + name[13..];
-        return name.StartsWith("JobHud", StringComparison.Ordinal) ? "Jauge de job" : name.TrimStart('_');
+        if (name == "_ActionBar") return "Hotbar 1";
+        if (name.StartsWith("_ActionBar", StringComparison.Ordinal) && int.TryParse(name.AsSpan(10), out var bar)) return $"Hotbar {bar + 1}";
+        if (name.StartsWith("_StatusCustom", StringComparison.Ordinal)) return "Status Effects " + name[13..];
+        return name.StartsWith("JobHud", StringComparison.Ordinal) ? "Job Gauge" : name.TrimStart('_');
     }
 
     /// <summary>Le centre reste à l'écran : l'élément peut toucher un bord malgré ses marges, sans jamais être perdu.</summary>
@@ -325,7 +325,7 @@ public sealed class GameWindows(GameArt art)
             dl.AddRectFilled(min, max, Theme.U32(Theme.Alpha(color, fill)));
             dl.AddRect(min, max, Theme.U32(color), 0, ImDrawFlags.None, 1);
             Theme.ShadowText(dl, min + new Vector2(5, 3) * Theme.Scale, Theme.Text, t.Label);
-            if (hovered && !active) ImGui.SetTooltip($"{t.Label}\nGlisser : déplacer\nClic droit : rendre sa place d'origine");
+            if (hovered && !active) ImGui.SetTooltip($"{t.Label}\nDrag: move\nRight-click: back to its original place");
         }
 
         ImGui.End();

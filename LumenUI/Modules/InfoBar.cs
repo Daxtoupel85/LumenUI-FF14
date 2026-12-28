@@ -1,15 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using LumenUI.Core;
 
 namespace LumenUI.Modules;
 
-public sealed class InfoBar(Checklist checklist) : HudElement("infobar", "Barre d'infos", new Vector2(0.5f, 0.985f))
+public sealed class InfoBar(Checklist checklist) : HudElement("infobar", "Info Bar", new Vector2(0.5f, 0.985f))
 {
     private readonly List<(string Label, string Value, bool Warn)> cells = [];
-    private const string ChecklistCell = "À faire";
+    private const string ChecklistCell = "To do";
     private long nextRefresh;
 
     public override bool Enabled => Cfg.InfoBarEnabled && Refresh();
@@ -36,16 +37,16 @@ public sealed class InfoBar(Checklist checklist) : HudElement("infobar", "Barre 
         if (now < nextRefresh) return cells.Count > 0;
         nextRefresh = now + 500;
         cells.Clear();
-        if (Cfg.BarClock) cells.Add(("Heure", DateTime.Now.ToString("HH:mm"), false));
-        if (Cfg.BarEorzea) cells.Add(("Éorzéa", GameData.EorzeaTime(), false));
-        if (Cfg.BarGil) cells.Add(("Gils", GameData.Gil.ToString("N0"), false));
+        if (Cfg.BarClock) cells.Add(("Time", DateTime.Now.ToString("HH:mm"), false));
+        if (Cfg.BarEorzea) cells.Add(("Eorzea", GameData.EorzeaTime(), false));
+        if (Cfg.BarGil) cells.Add(("Gil", GameData.Gil.ToString("N0", CultureInfo.InvariantCulture), false));
         if (Cfg.BarSlots)
         {
             var (used, total) = GameData.BagSlots();
-            cells.Add(("Sacs", $"{used}/{total}", total > 0 && total - used <= 5));
+            cells.Add(("Bags", $"{used}/{total}", total > 0 && total - used <= 5));
         }
 
-        if (Cfg.BarDurability && GameData.LowestCondition() is { } low) cells.Add(("État", $"{low:0} %", low < 30));
+        if (Cfg.BarDurability && GameData.LowestCondition() is { } low) cells.Add(("Gear", $"{low:0}%", low < 30));
         if (Cfg.BarChecklist && Cfg.ChecklistEnabled) cells.Add((ChecklistCell, checklist.Remaining.ToString(), false));
         if (Cfg.BarFps) cells.Add(("FPS", $"{ImGui.GetIO().Framerate:0}", false));
         return cells.Count > 0;
@@ -55,7 +56,7 @@ public sealed class InfoBar(Checklist checklist) : HudElement("infobar", "Barre 
     {
         var mouse = ImGui.GetMousePos();
         if (!ImGui.IsWindowHovered() || mouse.X < left || mouse.X > right || mouse.Y < top || mouse.Y > bottom) return;
-        ImGui.SetTooltip("Ouvrir ou fermer le pense-bête");
+        ImGui.SetTooltip("Open or close the checklist");
         if (ImGui.IsMouseClicked(ImGuiMouseButton.Left)) checklist.Toggle();
     }
 

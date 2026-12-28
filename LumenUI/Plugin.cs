@@ -46,7 +46,7 @@ public sealed class Plugin : IDalamudPlugin
 
         Services.Commands.AddHandler(Command, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Options. /lumen inv : inventaire, /lumen perso : fiche, /lumen todo : pense-bête, /lumen collec : collections, /lumen edit : déplacer les éléments et les fenêtres du jeu.",
+            HelpMessage = "Options. /lumen inv: inventory, /lumen char: character sheet, /lumen todo: checklist, /lumen col: collections, /lumen edit: move elements and game windows.",
         });
         pluginInterface.UiBuilder.Draw += Draw;
         pluginInterface.UiBuilder.OpenConfigUi += ToggleSettings;
@@ -86,10 +86,10 @@ public sealed class Plugin : IDalamudPlugin
     {
         switch (args.Trim().ToLowerInvariant())
         {
-            case "inv" or "inventaire": ToggleInventory(); break;
-            case "perso" or "fiche": Character.Open = !Character.Open; break;
-            case "todo" or "pense-bete" or "pense-bête": Checklist.Toggle(); break;
-            case "collec" or "collections": Collections.Open = !Collections.Open; break;
+            case "inv" or "inventory" or "inventaire": ToggleInventory(); break;
+            case "char" or "character" or "perso" or "fiche": Character.Open = !Character.Open; break;
+            case "todo" or "checklist": Checklist.Toggle(); break;
+            case "col" or "collec" or "collection" or "collections": Collections.Open = !Collections.Open; break;
             case "edit": Editing = !Editing; break;
             default: ToggleSettings(); break;
         }
@@ -104,7 +104,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnUpdate(IFramework framework)
     {
-        Guard("Images du jeu", Art.Update);
+        Guard("Game images", Art.Update);
         // LumenUI démarre avant l'interface du jeu : ne rien y chercher avant la connexion.
         var loggedIn = Services.Client.IsLoggedIn;
         if (!loggedIn && !nativeMapHidden) return;
@@ -113,9 +113,9 @@ public sealed class Plugin : IDalamudPlugin
         if (!loggedIn) return;
 
         Guard("Services", LateServices.Load);
-        Guard("Pense-bête", Checklist.Update);
+        Guard("Checklist", Checklist.Update);
         Guard("Collections", Collections.Update);
-        Guard("Fenêtres du jeu", () => gameWindows.Update(Editing));
+        Guard("Game windows", () => gameWindows.Update(Editing));
 
         var bags = AnyVisible(GameBags);
         if (config.InventoryFollowsGame && bags != bagsWereOpen) Inventory.Open = bags;
@@ -152,15 +152,15 @@ public sealed class Plugin : IDalamudPlugin
             if (Services.Client.IsLoggedIn)
             {
                 foreach (var e in hud) Guard(e.Label, () => e.Draw(Editing, hud));
-                Guard("Déplacement des fenêtres du jeu", () => gameWindows.Draw(Editing, hud));
-                Guard("Inventaire", Inventory.Draw);
-                Guard("Personnage", Character.Draw);
-                Guard("Affichage du pense-bête", Checklist.Draw);
-                Guard("Affichage des collections", Collections.Draw);
+                Guard("Moving game windows", () => gameWindows.Draw(Editing, hud));
+                Guard("Inventory", Inventory.Draw);
+                Guard("Character", Character.Draw);
+                Guard("Checklist window", Checklist.Draw);
+                Guard("Collections window", Collections.Draw);
             }
 
             Guard("Options", settings.Draw);
-            Guard("Mode déplacement", settings.DrawEditBar);
+            Guard("Move mode", settings.DrawEditBar);
         }
         finally
         {
@@ -177,7 +177,7 @@ public sealed class Plugin : IDalamudPlugin
         }
         catch (Exception ex)
         {
-            if (reported.Add(name)) Services.Log.Error(ex, "Erreur dans le module {Module}", name);
+            if (reported.Add(name)) Services.Log.Error(ex, "Error in module {Module}", name);
         }
     }
 }

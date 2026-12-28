@@ -124,13 +124,13 @@ public sealed record ItemView
         ImGui.TextColored(Theme.Muted, Category);
         if (IsGear)
         {
-            ImGui.TextUnformatted($"Niveau d'objet {ItemLevel}");
-            ImGui.TextUnformatted($"Niveau requis {EquipLevel}  -  {Jobs}");
-            ImGui.TextColored(Condition < 30f ? Theme.Warning : Theme.Text, $"État {Condition:0} %");
+            ImGui.TextUnformatted($"Item Level {ItemLevel}");
+            ImGui.TextUnformatted($"Lv. {EquipLevel}  -  {Jobs}");
+            ImGui.TextColored(Condition < 30f ? Theme.Warning : Theme.Text, $"Condition {Condition:0}%");
             if (Spiritbond > 0)
             {
                 ImGui.SameLine();
-                ImGui.TextColored(Theme.Muted, $"  Symbiose {Spiritbond:0} %");
+                ImGui.TextColored(Theme.Muted, $"  Spiritbond {Spiritbond:0}%");
             }
 
             foreach (var m in Materia) ImGui.TextColored(Theme.Cfg.Accent, m);
@@ -145,7 +145,7 @@ public sealed record ItemView
         if (SellPrice > 0)
         {
             ImGui.Spacing();
-            ImGui.TextColored(Theme.Muted, $"Revente PNJ : {SellPrice * (long)Math.Max(1, Quantity):N0} gils");
+            ImGui.TextColored(Theme.Muted, FormattableString.Invariant($"Sells for {SellPrice * (long)Math.Max(1, Quantity):N0} gil"));
         }
 
         ImGui.PopTextWrapPos();

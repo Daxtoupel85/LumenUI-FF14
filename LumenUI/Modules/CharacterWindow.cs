@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
@@ -14,9 +15,9 @@ public sealed class CharacterWindow(GameArt art)
 {
     // L'index est celui du conteneur EquippedItems ; 5 (ceinture) n'existe plus.
     private static readonly (int Slot, string Label)[] Left =
-        [(0, "Main directrice"), (2, "Tête"), (3, "Torse"), (4, "Mains"), (6, "Jambes"), (7, "Pieds")];
+        [(0, "Main Hand"), (2, "Head"), (3, "Body"), (4, "Hands"), (6, "Legs"), (7, "Feet")];
     private static readonly (int Slot, string Label)[] Right =
-        [(1, "Main secondaire"), (8, "Oreilles"), (9, "Cou"), (10, "Poignets"), (11, "Doigt droit"), (12, "Doigt gauche")];
+        [(1, "Off Hand"), (8, "Earrings"), (9, "Necklace"), (10, "Bracelets"), (11, "Right Ring"), (12, "Left Ring")];
 
     private static readonly PlayerAttribute[] Main =
         [PlayerAttribute.Strength, PlayerAttribute.Dexterity, PlayerAttribute.Vitality, PlayerAttribute.Intelligence, PlayerAttribute.Mind];
@@ -61,19 +62,20 @@ public sealed class CharacterWindow(GameArt art)
         var s = Theme.Scale;
         ImGui.SetNextWindowSize(new Vector2(760, 510) * s, ImGuiCond.FirstUseEver);
         ImGui.SetNextWindowSizeConstraints(new Vector2(660, 420) * s, new Vector2(2000, 2000) * s);
+        // Identifiant jamais affiché, gardé tel quel pour ne pas perdre la place de la fenêtre.
         if (ImGui.Begin("Personnage##lumen_character", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoCollapse))
         {
             var player = Services.Player;
             if (!player.IsLoaded)
             {
-                Theme.Header("Personnage", null, ref Open);
-                ImGui.TextColored(Theme.Muted, "Connecte-toi avec un personnage pour voir sa fiche.");
+                Theme.Header("Character", null, ref Open);
+                ImGui.TextColored(Theme.Muted, "Log in with a character to see its sheet.");
             }
             else
             {
                 Refresh();
                 var job = player.ClassJob.ValueNullable;
-                Theme.Header(player.CharacterName, $"{job?.Name.ExtractText()} niv. {player.Level}  -  {player.HomeWorld.ValueNullable?.Name.ExtractText()}", ref Open);
+                Theme.Header(player.CharacterName, $"{job?.Name.ExtractText()} Lv. {player.Level}  -  {player.HomeWorld.ValueNullable?.Name.ExtractText()}", ref Open);
                 if (ImGui.BeginTable("##layout", 3, ImGuiTableFlags.SizingStretchProp))
                 {
                     ImGui.TableSetupColumn("##l", ImGuiTableColumnFlags.None, 1f);
@@ -117,7 +119,7 @@ public sealed class CharacterWindow(GameArt art)
         {
             var top = origin.Y + (size - 2 * line - 7 * s) / 2;
             dl.AddText(new Vector2(x, top), Theme.U32(Theme.Rarity(item.Rarity)), item.Name);
-            var info = $"{item.ItemLevel}" + (item.Materia.Count > 0 ? $"  -  {item.Materia.Count} matéria" + (item.Materia.Count > 1 ? "s" : "") : "");
+            var info = $"{item.ItemLevel}" + (item.Materia.Count > 0 ? $"  -  {item.Materia.Count} materia" : "");
             dl.AddText(new Vector2(x, top + line + s), Theme.U32(Theme.Muted), info);
             // Barre d'usure
             var y = top + 2 * line + 4 * s;
@@ -143,7 +145,7 @@ public sealed class CharacterWindow(GameArt art)
             art.DrawJob(ImGui.GetWindowDrawList(), current.RowId, corner, corner + new Vector2(side));
         }
 
-        ImGui.TextColored(Theme.Muted, "Niveau d'objet moyen");
+        ImGui.TextColored(Theme.Muted, "Average Item Level");
         ImGui.SetWindowFontScale(1.7f);
         ImGui.TextUnformatted(AverageItemLevel().ToString());
         ImGui.SetWindowFontScale(1f);
@@ -153,15 +155,15 @@ public sealed class CharacterWindow(GameArt art)
         switch (job?.RowId)
         {
             case >= 8 and <= 15:
-                StatGroup("Artisanat", Crafter);
+                StatGroup("Crafting", Crafter);
                 break;
             case >= 16 and <= 18:
-                StatGroup("Récolte", Gatherer);
+                StatGroup("Gathering", Gatherer);
                 break;
             default:
-                StatGroup("Attributs", Main);
-                StatGroup("Offensif", Offensive);
-                StatGroup("Défensif", Defensive);
+                StatGroup("Attributes", Main);
+                StatGroup("Offensive", Offensive);
+                StatGroup("Defensive", Defensive);
                 break;
         }
     }
@@ -172,7 +174,7 @@ public sealed class CharacterWindow(GameArt art)
         foreach (var stat in stats)
         {
             var name = Services.Data.GetExcelSheet<BaseParam>().GetRowOrDefault((uint)stat)?.Name.ExtractText() ?? stat.ToString();
-            var value = Services.Player.GetAttribute(stat).ToString("N0");
+            var value = Services.Player.GetAttribute(stat).ToString("N0", CultureInfo.InvariantCulture);
             ImGui.TextColored(Theme.Muted, name);
             ImGui.SameLine();
             var offset = ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize(value).X;

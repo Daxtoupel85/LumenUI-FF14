@@ -51,7 +51,7 @@ public sealed class ItemSources
             foreach (var entry in shop)
             {
                 if (!wanted.Contains(entry.Item.RowId) || entry.Item.ValueNullable is not { } item) continue;
-                Add(item.RowId, new Source($"{item.PriceMid:N0} gils", shop.RowId));
+                Add(item.RowId, new Source(FormattableString.Invariant($"{item.PriceMid:N0} gil"), shop.RowId));
                 shops.Add(shop.RowId);
             }
 
@@ -80,7 +80,7 @@ public sealed class ItemSources
             foreach (var entry in shop.ItemData)
             {
                 if (entry.Item.RowId == 0 || !wanted.Contains(entry.Item.RowId)) continue;
-                Add(entry.Item.RowId, new Source($"{entry.Cost:N0} crédits de compagnie libre", shop.RowId));
+                Add(entry.Item.RowId, new Source(FormattableString.Invariant($"{entry.Cost:N0} company credits"), shop.RowId));
                 shops.Add(shop.RowId);
             }
 
@@ -91,7 +91,7 @@ public sealed class ItemSources
         {
             foreach (var entry in category)
                 if (wanted.Contains(entry.Item.RowId))
-                    Add(entry.Item.RowId, new Source($"Grande compagnie : {entry.CostGCSeals:N0} sceaux"));
+                    Add(entry.Item.RowId, new Source(FormattableString.Invariant($"Grand Company: {entry.CostGCSeals:N0} seals")));
             yield return true;
         }
 
@@ -109,14 +109,14 @@ public sealed class ItemSources
         foreach (var achievement in data.GetExcelSheet<Achievement>())
         {
             if (achievement.Item.RowId != 0 && wanted.Contains(achievement.Item.RowId))
-                Add(achievement.Item.RowId, new Source($"Haut fait : {achievement.Name.ExtractText()}. {achievement.Description.ExtractText()}"));
+                Add(achievement.Item.RowId, new Source($"Achievement: {achievement.Name.ExtractText()}. {achievement.Description.ExtractText()}"));
             yield return true;
         }
 
         foreach (var recipe in data.GetExcelSheet<Recipe>())
         {
             if (recipe.ItemResult.RowId != 0 && wanted.Contains(recipe.ItemResult.RowId))
-                Add(recipe.ItemResult.RowId, new Source($"Artisanat : {recipe.CraftType.ValueNullable?.Name.ExtractText()}"));
+                Add(recipe.ItemResult.RowId, new Source($"Crafted: {recipe.CraftType.ValueNullable?.Name.ExtractText()}"));
             yield return true;
         }
 
@@ -156,7 +156,7 @@ public sealed class ItemSources
             var file = data.GetFileAsync<LgbFile>($"bg/{background[..end]}/level/planevent.lgb", CancellationToken.None);
             while (!file.IsCompleted) yield return false;
             if (file.IsCompletedSuccessfully) ReadZone(file.Result, territory, missing);
-            else Services.Log.Debug(file.Exception, "Décor illisible : {Zone}", background);
+            else Services.Log.Debug(file.Exception, "Unreadable zone layout: {Zone}", background);
             yield return true;
         }
     }
@@ -230,15 +230,15 @@ public sealed class ItemSources
             var id = cost.ItemCost.RowId;
             // Sous 10, ce n'est pas un objet mais un numéro de monnaie, dont seuls les mémoquartz ont une table.
             if (id < 10) id = shop.UseCurrencyType == 4 ? tomestones.GetValueOrDefault(id) : 0;
-            var name = id == 0 ? "monnaie spéciale" : Services.Data.GetExcelSheet<Item>().GetRowOrDefault(id)?.Name.ExtractText();
-            parts.Add($"{cost.CurrencyCost:N0} x {name}");
+            var name = id == 0 ? "special currency" : Services.Data.GetExcelSheet<Item>().GetRowOrDefault(id)?.Name.ExtractText();
+            parts.Add(FormattableString.Invariant($"{cost.CurrencyCost:N0} x {name}"));
         }
 
-        return parts.Count == 0 ? "Échange" : string.Join(" + ", parts);
+        return parts.Count == 0 ? "Exchange" : string.Join(" + ", parts);
     }
 
     public static Source FromQuest(Quest quest) =>
-        new($"Quête : {Clean(quest.Name.ExtractText())}", 0, quest.IssuerLocation.ValueNullable is { } level ? PlaceFrom(level) : null);
+        new($"Quest: {Clean(quest.Name.ExtractText())}", 0, quest.IssuerLocation.ValueNullable is { } level ? PlaceFrom(level) : null);
 
     /// <summary>Retire les symboles propres à la police du jeu.</summary>
     private static string Clean(string text) => new string(text.Where(c => c is < '\uE000' or > '\uF8FF').ToArray()).Trim();

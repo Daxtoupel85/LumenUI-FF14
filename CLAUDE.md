@@ -1,6 +1,6 @@
 # LumenUI
 
-Plugin Dalamud (API 15, .NET 10, C#) pour FF14 : suite d'interface modulaire à la manière d'EllesmereUI. Textes affichés, commentaires et documentation en français.
+Plugin Dalamud (API 15, .NET 10, C#) pour FF14 : suite d'interface modulaire à la manière d'EllesmereUI. Textes affichés et journaux en anglais, avec les termes officiels du jeu (les nombres aussi : `InvariantCulture`) ; commentaires et documentation en français.
 
 ## Commandes
 

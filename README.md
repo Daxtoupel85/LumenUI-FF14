@@ -2,7 +2,7 @@
 
 Interface modulaire pour Final Fantasy XIV, sous forme de plugin [Dalamud](https://github.com/goatcorp/Dalamud) : inventaire, fiche personnage, mini-carte carrée, barre d'infos, et fenêtres du jeu déplaçables et teintées aux couleurs du thème.
 
-Version de développement. Les plugins tiers ne sont pas autorisés par Square Enix : à utiliser à tes risques.
+Les textes du plugin sont en anglais, comme le client du jeu visé. Version de développement. Les plugins tiers ne sont pas autorisés par Square Enix : à utiliser à tes risques.
 
 ## Commandes
 
@@ -10,9 +10,9 @@ Version de développement. Les plugins tiers ne sont pas autorisés par Square E
 | --- | --- |
 | `/lumen` | Options |
 | `/lumen inv` | Inventaire |
-| `/lumen perso` | Fiche personnage |
+| `/lumen char` | Fiche personnage |
 | `/lumen todo` | Pense-bête : roulettes, tribus, livraisons, servants et alertes |
-| `/lumen collec` | Collections : ce qui manque, où l'obtenir, et essayage des tenues et des pièces |
+| `/lumen col` | Collections : ce qui manque, où l'obtenir, et essayage des tenues et des pièces |
 | `/lumen edit` | Déplacer les éléments et les fenêtres du jeu (Maj coupe l'aimantation, clic droit rend sa place à une fenêtre du jeu) |
 
 ## Icônes et boutons

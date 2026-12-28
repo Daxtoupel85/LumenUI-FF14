@@ -16,19 +16,19 @@ public sealed class InventoryWindow
 
     private static readonly (Tab Tab, string Label, GameInventoryType[] Containers)[] Tabs =
     [
-        (Tab.Bags, "Sacs", [GameInventoryType.Inventory1, GameInventoryType.Inventory2, GameInventoryType.Inventory3, GameInventoryType.Inventory4]),
-        (Tab.Armoury, "Arsenal",
+        (Tab.Bags, "Bags", [GameInventoryType.Inventory1, GameInventoryType.Inventory2, GameInventoryType.Inventory3, GameInventoryType.Inventory4]),
+        (Tab.Armoury, "Armoury",
         [
             GameInventoryType.ArmoryMainHand, GameInventoryType.ArmoryOffHand, GameInventoryType.ArmoryHead, GameInventoryType.ArmoryBody,
             GameInventoryType.ArmoryHands, GameInventoryType.ArmoryLegs, GameInventoryType.ArmoryFeets, GameInventoryType.ArmoryEar,
             GameInventoryType.ArmoryNeck, GameInventoryType.ArmoryWrist, GameInventoryType.ArmoryRings, GameInventoryType.ArmorySoulCrystal,
         ]),
-        (Tab.Saddlebag, "Sacoche", [GameInventoryType.SaddleBag1, GameInventoryType.SaddleBag2, GameInventoryType.PremiumSaddleBag1, GameInventoryType.PremiumSaddleBag2]),
-        (Tab.Crystals, "Cristaux", [GameInventoryType.Crystals]),
+        (Tab.Saddlebag, "Saddlebag", [GameInventoryType.SaddleBag1, GameInventoryType.SaddleBag2, GameInventoryType.PremiumSaddleBag1, GameInventoryType.PremiumSaddleBag2]),
+        (Tab.Crystals, "Crystals", [GameInventoryType.Crystals]),
     ];
 
-    private static readonly string[] GroupLabels = ["Catégories simples", "Catégories du jeu", "Par sac", "Sans groupe"];
-    private static readonly string[] SortLabels = ["Type", "Nom", "Niveau d'objet", "Rareté", "Quantité"];
+    private static readonly string[] GroupLabels = ["Simple groups", "Game categories", "By bag", "No groups"];
+    private static readonly string[] SortLabels = ["Type", "Name", "Item level", "Rarity", "Quantity"];
 
     private Tab tab = Tab.Bags;
     private string search = "";
@@ -67,10 +67,11 @@ public sealed class InventoryWindow
         var s = Theme.Scale;
         ImGui.SetNextWindowSize(new Vector2(560, 620) * s, ImGuiCond.FirstUseEver);
         ImGui.SetNextWindowSizeConstraints(new Vector2(400, 300) * s, new Vector2(2000, 2000) * s);
+        // Identifiant jamais affiché, gardé tel quel pour ne pas perdre la place de la fenêtre.
         if (ImGui.Begin("Inventaire##lumen_inventory", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse))
         {
             var detail = tab == Tab.Crystals || capacity == 0 ? null : $"{items.Count} / {capacity}";
-            Theme.Header("Inventaire", detail, ref Open);
+            Theme.Header("Inventory", detail, ref Open);
             DrawTabs();
             DrawFilters(cfg);
             var footer = ImGui.GetTextLineHeightWithSpacing() + 6 * s;
@@ -108,7 +109,7 @@ public sealed class InventoryWindow
         var s = Theme.Scale;
         var combo = 145 * s;
         ImGui.SetNextItemWidth(Math.Max(100 * s, ImGui.GetContentRegionAvail().X - 2 * (combo + 6 * s)));
-        ImGui.InputTextWithHint("##search", "Rechercher un nom ou un type", ref search, 64);
+        ImGui.InputTextWithHint("##search", "Search by name or type", ref search, 64);
         ImGui.SameLine(0, 6 * s);
         ImGui.SetNextItemWidth(combo);
         var group = (int)cfg.Grouping;
@@ -140,9 +141,9 @@ public sealed class InventoryWindow
         if (visible.Count == 0)
         {
             ImGui.Spacing();
-            ImGui.TextColored(Theme.Muted, query.Length > 0 ? $"Aucun objet ne correspond à « {query} »."
-                : tab == Tab.Saddlebag ? "Rien à afficher. Ouvre une fois ta sacoche de chocobo en jeu pour la charger."
-                : "Rien à afficher ici.");
+            ImGui.TextColored(Theme.Muted, query.Length > 0 ? $"No item matches \"{query}\"."
+                : tab == Tab.Saddlebag ? "Nothing to show. Open your chocobo saddlebag once in game to load it."
+                : "Nothing to show here.");
             return;
         }
 
@@ -169,41 +170,41 @@ public sealed class InventoryWindow
 
     private static (int, string) SimpleGroup(ItemView i)
     {
-        if (i.IsGear) return (0, "Équipement");
+        if (i.IsGear) return (0, "Gear");
         return i.CategoryId switch
         {
-            44 or 46 => (1, "Repas et potions"),
-            58 => (2, "Matérias"),
-            59 => (3, "Cristaux"),
-            45 or (>= 47 and <= 56) => (4, "Matériaux"),
-            57 or (>= 64 and <= 80) => (5, "Logement"),
-            _ => (6, "Divers"),
+            44 or 46 => (1, "Meals and medicine"),
+            58 => (2, "Materia"),
+            59 => (3, "Crystals"),
+            45 or (>= 47 and <= 56) => (4, "Materials"),
+            57 or (>= 64 and <= 80) => (5, "Housing"),
+            _ => (6, "Miscellaneous"),
         };
     }
 
     private static string ContainerName(GameInventoryType type) => type switch
     {
-        GameInventoryType.Inventory1 => "Sac 1",
-        GameInventoryType.Inventory2 => "Sac 2",
-        GameInventoryType.Inventory3 => "Sac 3",
-        GameInventoryType.Inventory4 => "Sac 4",
-        GameInventoryType.ArmoryMainHand => "Main directrice",
-        GameInventoryType.ArmoryOffHand => "Main secondaire",
-        GameInventoryType.ArmoryHead => "Tête",
-        GameInventoryType.ArmoryBody => "Torse",
-        GameInventoryType.ArmoryHands => "Mains",
-        GameInventoryType.ArmoryLegs => "Jambes",
-        GameInventoryType.ArmoryFeets => "Pieds",
-        GameInventoryType.ArmoryEar => "Oreilles",
-        GameInventoryType.ArmoryNeck => "Cou",
-        GameInventoryType.ArmoryWrist => "Poignets",
-        GameInventoryType.ArmoryRings => "Doigts",
-        GameInventoryType.ArmorySoulCrystal => "Cristaux de job",
-        GameInventoryType.SaddleBag1 => "Sacoche 1",
-        GameInventoryType.SaddleBag2 => "Sacoche 2",
-        GameInventoryType.PremiumSaddleBag1 => "Sacoche premium 1",
-        GameInventoryType.PremiumSaddleBag2 => "Sacoche premium 2",
-        _ => "Cristaux",
+        GameInventoryType.Inventory1 => "Bag 1",
+        GameInventoryType.Inventory2 => "Bag 2",
+        GameInventoryType.Inventory3 => "Bag 3",
+        GameInventoryType.Inventory4 => "Bag 4",
+        GameInventoryType.ArmoryMainHand => "Main Hand",
+        GameInventoryType.ArmoryOffHand => "Off Hand",
+        GameInventoryType.ArmoryHead => "Head",
+        GameInventoryType.ArmoryBody => "Body",
+        GameInventoryType.ArmoryHands => "Hands",
+        GameInventoryType.ArmoryLegs => "Legs",
+        GameInventoryType.ArmoryFeets => "Feet",
+        GameInventoryType.ArmoryEar => "Earrings",
+        GameInventoryType.ArmoryNeck => "Necklace",
+        GameInventoryType.ArmoryWrist => "Bracelets",
+        GameInventoryType.ArmoryRings => "Rings",
+        GameInventoryType.ArmorySoulCrystal => "Soul Crystals",
+        GameInventoryType.SaddleBag1 => "Saddlebag 1",
+        GameInventoryType.SaddleBag2 => "Saddlebag 2",
+        GameInventoryType.PremiumSaddleBag1 => "Premium Saddlebag 1",
+        GameInventoryType.PremiumSaddleBag2 => "Premium Saddlebag 2",
+        _ => "Crystals",
     };
 
     private static IEnumerable<ItemView> Sort(IEnumerable<ItemView> source, SortMode mode) => mode switch
@@ -229,7 +230,7 @@ public sealed class InventoryWindow
             var hovered = ItemView.DrawSlot(id, item, size, cfg.ShowItemLevel);
             if (ImGui.BeginPopupContextItem(id + "_menu"))
             {
-                if (ImGui.MenuItem("Copier le nom")) ImGui.SetClipboardText(item.Name);
+                if (ImGui.MenuItem("Copy name")) ImGui.SetClipboardText(item.Name);
                 ImGui.EndPopup();
             }
             else if (hovered)
@@ -246,8 +247,8 @@ public sealed class InventoryWindow
         var p = ImGui.GetCursorScreenPos();
         ImGui.GetWindowDrawList().AddLine(p, p + new Vector2(ImGui.GetContentRegionAvail().X, 0), Theme.U32(Theme.Border));
         ImGui.Dummy(new Vector2(0, 2 * Theme.Scale));
-        ImGui.TextColored(Theme.Muted, "Gils");
+        ImGui.TextColored(Theme.Muted, "Gil");
         ImGui.SameLine();
-        ImGui.TextUnformatted(GameData.Gil.ToString("N0"));
+        ImGui.TextUnformatted(GameData.Gil.ToString("N0", CultureInfo.InvariantCulture));
     }
 }
