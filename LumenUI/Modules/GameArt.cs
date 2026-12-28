@@ -24,7 +24,7 @@ namespace LumenUI.Modules;
 public sealed class GameArt : IDisposable
 {
     // À augmenter quand les dessins changent, pour refaire les images déjà enregistrées.
-    private const int ArtVersion = 3;
+    private const int ArtVersion = 4;
     private const int JobCount = 43;
     private const string Tag = "LumenUI";
     private const int Priority = 1000;
