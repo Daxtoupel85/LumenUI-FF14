@@ -170,8 +170,7 @@ public sealed class Collectibles
         _ => PieceSlot.Body, // seul, ou couvrant aussi d'autres emplacements
     };
 
-    /// <summary>Retient la commode
- de mirage et l'armoire quand le jeu les a chargées.</summary>
+    /// <summary>Retient la commode de mirage et l'armoire quand le jeu les a chargées.</summary>
     public unsafe void Remember(CharacterStore store)
     {
         var changed = false;
