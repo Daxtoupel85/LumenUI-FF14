@@ -21,6 +21,7 @@ public sealed class Config : IPluginConfiguration
     public bool InfoBarEnabled = true;
     public bool ChecklistEnabled = true;
     public bool CollectionsEnabled = true;
+    public bool FinderEnabled = true;
 
     // Thème
     public Vector4 Accent = new(0.36f, 0.72f, 0.96f, 1f);

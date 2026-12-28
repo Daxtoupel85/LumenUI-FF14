@@ -29,6 +29,7 @@ public sealed class Plugin : IDalamudPlugin
     public GameArt Art { get; }
     public Checklist Checklist { get; } = new();
     public CollectionWindow Collections { get; } = new();
+    public FinderWindow Finder { get; } = new();
     public InfoBar Bar { get; }
 
     public Plugin(IDalamudPluginInterface pluginInterface)
@@ -46,7 +47,7 @@ public sealed class Plugin : IDalamudPlugin
 
         Services.Commands.AddHandler(Command, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Options. /lumen inv: inventory, /lumen char: character sheet, /lumen todo: checklist, /lumen col: collections, /lumen edit: move elements and game windows.",
+            HelpMessage = "Options. /lumen inv: inventory, /lumen char: character sheet, /lumen todo: checklist, /lumen col: collections, /lumen find: find an item anywhere, /lumen edit: move elements and game windows.",
         });
         pluginInterface.UiBuilder.Draw += Draw;
         pluginInterface.UiBuilder.OpenConfigUi += ToggleSettings;
@@ -85,6 +86,15 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnCommand(string command, string args)
     {
+        // « /lumen find potion » cherche tout de suite.
+        var words = args.Trim().Split(' ', 2, StringSplitOptions.TrimEntries);
+        if (words[0].Equals("find", StringComparison.OrdinalIgnoreCase))
+        {
+            if (words.Length > 1) Finder.Find(words[1]);
+            else Finder.Open = !Finder.Open;
+            return;
+        }
+
         switch (args.Trim().ToLowerInvariant())
         {
             case "inv" or "inventory" or "inventaire": ToggleInventory(); break;
@@ -99,6 +109,7 @@ public sealed class Plugin : IDalamudPlugin
     private void OnInventoryChanged(IReadOnlyCollection<InventoryEventArgs> events)
     {
         Inventory.Invalidate();
+        Finder.Invalidate();
         Character.Invalidate();
         Bar.Invalidate();
     }
@@ -114,6 +125,7 @@ public sealed class Plugin : IDalamudPlugin
         if (!loggedIn) return;
 
         Guard("Services", LateServices.Load);
+        if (config.FinderEnabled) Guard("Storage", Storage.Update);
         Guard("Checklist", Checklist.Update);
         Guard("Collections", Collections.Update);
         Guard("Game windows", () => gameWindows.Update(Editing));
@@ -158,6 +170,7 @@ public sealed class Plugin : IDalamudPlugin
                 Guard("Character", Character.Draw);
                 Guard("Checklist window", Checklist.Draw);
                 Guard("Collections window", Collections.Draw);
+                Guard("Item finder", Finder.Draw);
             }
 
             Guard("Options", settings.Draw);

@@ -107,6 +107,9 @@ public sealed class SettingsWindow(Plugin plugin)
             Check("Collections", ref cfg.CollectionsEnabled);
             ImGui.SameLine(220 * s);
             if (ImGui.Button("Open##collec")) plugin.Collections.Open = true;
+            Check("Item finder", ref cfg.FinderEnabled);
+            ImGui.SameLine(220 * s);
+            if (ImGui.Button("Open##finder")) plugin.Finder.Open = true;
             Check("Minimap", ref cfg.MinimapEnabled);
             Check("Info bar", ref cfg.InfoBarEnabled);
             ImGui.Spacing();
