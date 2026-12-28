@@ -63,17 +63,18 @@ public sealed class Minimap(GameArt art, MainMenu menu, Action openOptions) : Hu
         var side = new Vector2(MathF.Round(24 * s));
         var corner = Cfg.MinimapButtonCorner;
         var a = new Vector2(corner is Corner.TopLeft or Corner.BottomLeft ? min.X : max.X - side.X, corner is Corner.TopLeft or Corner.TopRight ? min.Y : max.Y - side.Y);
-        var hovered = false;
+        var (hovered, clicked) = (false, false);
         if (interactive)
         {
             ImGui.SetCursorScreenPos(a);
-            if (ImGui.InvisibleButton("##lumen", side)) menu.Toggle(a + new Vector2(0, side.Y + 4 * s));
+            clicked = ImGui.InvisibleButton("##lumen", side);
             hovered = ImGui.IsItemHovered();
             if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) openOptions();
         }
 
         DrawMap(dl, min, max, interactive);
         DrawButton(dl, a, a + side, hovered);
+        if (clicked) menu.ToggleBeside(min, max);
         if (hovered) ImGui.SetTooltip("LumenUI\nLeft-click: menu\nRight-click: options");
     }
 

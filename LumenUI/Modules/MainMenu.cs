@@ -65,6 +65,17 @@ public sealed class MainMenu
         (open, anchor) = (!open || Vector2.Distance(at, anchor) >= 4, at);
     }
 
+    /// <summary>Ouvre ou ferme le menu à côté d'un élément, sans le recouvrir : à droite s'il y a la place, sinon à gauche.</summary>
+    public void ToggleBeside(Vector2 min, Vector2 max)
+    {
+        var s = Theme.Scale;
+        var vp = ImGuiHelpers.MainViewport;
+        var gap = 6 * s;
+        var width = (Width + 2 * 14) * s; // marges de Theme.Push comprises : elles sont nulles quand la mini-carte se dessine
+        var right = max.X + gap + width <= vp.Pos.X + vp.Size.X - 8 * s;
+        Toggle(new Vector2(right ? max.X + gap : min.X - gap - width, min.Y));
+    }
+
     public void Draw()
     {
         var pressed = ImGui.IsMouseClicked(ImGuiMouseButton.Left) || ImGui.IsMouseClicked(ImGuiMouseButton.Right);
