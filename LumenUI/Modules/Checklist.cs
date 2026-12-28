@@ -19,7 +19,7 @@ namespace LumenUI.Modules;
 /// <summary>Pense-bête : ce qui reste à faire aujourd'hui et cette semaine, les servants et les alertes. Lecture seule.</summary>
 public sealed class Checklist
 {
-    private sealed record Line(string Id, string Label, string Value, bool Done, bool Warn = false, ManualTask? Task = null);
+    private sealed record Line(string Id, string Label, string Value, bool Done, bool Warn = false, ManualTask? Task = null, Wish? Wish = null, string Tip = "");
 
     private const int TribeLevel = 41;
     private const int DeliveryLevel = 60;
@@ -32,6 +32,7 @@ public sealed class Checklist
     private readonly List<Line> daily = [];
     private readonly List<Line> weekly = [];
     private readonly List<Line> retainers = [];
+    private readonly List<Line> wishes = [];
     private readonly HashSet<string> announced = [];
     private ContentRoulette[]? rouletteRows;
     private ClassJob[]? jobs;
@@ -40,6 +41,9 @@ public sealed class Checklist
     private long nextRefresh;
 
     private static Config Cfg => Theme.Cfg;
+
+    /// <summary>Appelé quand le joueur clique sur une envie.</summary>
+    public Action<Wish>? OpenWish { get; init; }
 
     /// <summary>Nombre de lignes encore à faire, pour la barre d'infos.</summary>
     public int Remaining { get; private set; }
@@ -72,10 +76,11 @@ public sealed class Checklist
         nextRefresh = now + 1000;
         var store = Cfg.Character(Services.Player.ContentId);
         ReadRetainers(store);
-        foreach (var list in new[] { alerts, roulettes, daily, weekly, retainers }) list.Clear();
+        foreach (var list in new[] { alerts, roulettes, daily, weekly, retainers, wishes }) list.Clear();
         ReadGame();
         AddManual(store);
         AddRetainers(store);
+        AddWishes(store);
         AddAlerts();
         Remaining = roulettes.Concat(daily).Concat(weekly).Count(l => !l.Done && !Cfg.ChecklistHidden.Contains(l.Id));
     }
@@ -196,6 +201,18 @@ public sealed class Checklist
         if (finished.Count > 0) Notify(finished.Count == 1 ? "A retainer has returned" : $"{finished.Count} retainers have returned", string.Join(", ", finished));
     }
 
+    private void AddWishes(CharacterStore store)
+    {
+        foreach (var wish in store.Wishes)
+        {
+            var id = $"wish_{wish.Kind}_{wish.Id}";
+            var state = Wishes.Read(wish, store);
+            wishes.Add(new Line(id, wish.Name, state.Value, state.Owned, state.Affordable, null, wish, string.Join("\n", state.Lines)));
+            if (!state.Affordable) announced.Remove(id);
+            else if (!Cfg.ChecklistHidden.Contains(id) && announced.Add(id)) Notify("You can afford a wish", wish.Name);
+        }
+    }
+
     private void AddAlerts()
     {
         var low = GameData.LowestCondition();
@@ -244,6 +261,7 @@ public sealed class Checklist
             Group("Alerts", alerts, null);
             Group("Retainers", retainers, null);
             if (retainers.Count == 0) ImGui.TextColored(Theme.Muted, "Retainers: use a summoning bell once to list them here.");
+            Group("Wish list", wishes, null);
             Group("Roulettes", roulettes, Duration(LastDaily(utc).AddDays(1) - utc));
             Group("Daily", daily, Duration(LastDaily(utc).AddDays(1) - utc));
             Group("Weekly", weekly, Duration(LastWeekly(utc).AddDays(7) - utc));
@@ -297,6 +315,13 @@ public sealed class Checklist
         dl.PopClipRect();
         dl.AddText(new Vector2(max.X - width - 4 * s, top), Theme.U32(line.Warn ? Theme.Warning : Theme.Muted), line.Value);
 
+        if (line.Wish is { } wish)
+        {
+            if (hovered) ImGui.SetTooltip(line.Tip.Length == 0 ? "Click to open it in Collections" : line.Tip);
+            if (clicked) OpenWish?.Invoke(wish);
+            return;
+        }
+
         if (line.Task is not { } task) return;
         if (hovered) ImGui.SetTooltip("Click to check or uncheck");
         if (!clicked) return;
@@ -318,6 +343,12 @@ public sealed class Checklist
         if (line.Task is { } task && ImGui.MenuItem("Delete this task"))
         {
             Cfg.ManualTasks.RemoveAll(t => t.Id == task.Id);
+            Changed();
+        }
+
+        if (line.Wish is { } wish && ImGui.MenuItem("Remove from wish list"))
+        {
+            Cfg.Character(Services.Player.ContentId).Wishes.RemoveAll(w => w.Kind == wish.Kind && w.Id == wish.Id);
             Changed();
         }
 

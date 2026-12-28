@@ -42,4 +42,5 @@ public sealed class CharacterStore
     public HashSet<uint> Dresser = new();
     public HashSet<uint> Armoire = new();
     public Dictionary<string, StoredBox> Boxes = new();
+    public List<Wish> Wishes = new();
 }

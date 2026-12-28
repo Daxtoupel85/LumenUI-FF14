@@ -14,7 +14,7 @@ namespace LumenUI.Modules;
 /// <summary>Suivi des collections : ce qui manque, où l'obtenir, et l'essayage des tenues.</summary>
 public sealed class CollectionWindow
 {
-    private enum Filter { All, Missing, Owned }
+    private enum Filter { All, Missing, Owned, Wished }
 
     private static readonly (CollectionKind Kind, string Label)[] Kinds =
     [
@@ -29,7 +29,7 @@ public sealed class CollectionWindow
         (CollectionKind.Card, "Cards"),
     ];
 
-    private static readonly string[] FilterLabels = ["All", "Missing", "Owned"];
+    private static readonly string[] FilterLabels = ["All", "Missing", "Owned", "Wish list"];
     // Dans l'ordre de PieceSlot, après « All slots ».
     private static readonly string[] SlotLabels =
         ["All slots", "Main Hand", "Off Hand", "Head", "Body", "Hands", "Legs", "Feet", "Earrings", "Necklace", "Bracelets", "Ring"];
@@ -48,6 +48,7 @@ public sealed class CollectionWindow
     private List<Collectible> shown = [];
     private Dictionary<CollectionKind, int> counts = [];
     private long nextOwned, nextRemember;
+    private (CollectionKind Kind, uint Id)? wanted; // élément à montrer dès que sa liste est prête
 
     public bool Open;
 
@@ -59,6 +60,16 @@ public sealed class CollectionWindow
         if (!Theme.Cfg.CollectionsEnabled || now < nextRemember || !Services.Player.IsLoaded) return;
         nextRemember = now + 2000;
         data.Remember(Theme.Cfg.Character(Services.Player.ContentId));
+    }
+
+    private static CharacterStore Store => Theme.Cfg.Character(Services.Player.ContentId);
+
+    /// <summary>Ouvre la fenêtre sur une envie.</summary>
+    public void Show(Wish wish)
+    {
+        (Open, kind, filter, slot, search, selected) = (true, wish.Kind, Filter.All, 0, "", null);
+        wanted = (wish.Kind, wish.Id);
+        nextOwned = 0;
     }
 
     private void Prepare()
@@ -82,6 +93,7 @@ public sealed class CollectionWindow
 
                 work = null;
                 ready = true;
+                if (Services.Player.IsLoaded) Wishes.Refresh(Store, data);
                 break;
             }
         }
@@ -92,13 +104,22 @@ public sealed class CollectionWindow
         data.RefreshOwned(Theme.Cfg.Character(Services.Player.ContentId));
         counts = Kinds.ToDictionary(k => k.Kind, k => data.Of(k.Kind).Count(c => c.Owned));
         Apply();
+        if (wanted is not { } target || data.Of(target.Kind).Find(c => c.Id == target.Id) is not { } found) return;
+        wanted = null;
+        Select(found);
     }
 
     private void Apply()
     {
         var query = search.Trim();
         shown = data.Of(kind)
-            .Where(c => filter == Filter.All || c.Owned == (filter == Filter.Owned))
+            .Where(c => filter switch
+            {
+                Filter.Missing => !c.Owned,
+                Filter.Owned => c.Owned,
+                Filter.Wished => Wishes.Find(Store, c.Kind, c.Id) != null,
+                _ => true,
+            })
             .Where(c => kind != CollectionKind.Piece || slot == 0 || (int)c.Slot == slot - 1)
             .Where(c => query.Length == 0 || InventoryWindow.Contains(c.Name, query))
             .ToList();
@@ -267,6 +288,13 @@ public sealed class CollectionWindow
         ImGui.PopTextWrapPos();
         ImGui.TextColored(Theme.Muted, c.Owned ? "Owned" : c.OwnedPieces > 0 ? $"{c.OwnedPieces} of {c.Pieces.Length} pieces" : "Missing");
         ImGui.Dummy(new Vector2(0, 2 * s));
+        var wished = Wishes.Find(Store, c.Kind, c.Id) != null;
+        if ((wished || !c.Owned) && ImGui.Button(wished ? "Remove from wish list" : "Add to wish list"))
+        {
+            Wishes.Toggle(Store, c, data);
+            if (filter == Filter.Wished) Apply();
+        }
+
 
         if (c.Kind == CollectionKind.Piece)
         {

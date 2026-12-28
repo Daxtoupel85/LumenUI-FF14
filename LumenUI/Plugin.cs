@@ -27,7 +27,7 @@ public sealed class Plugin : IDalamudPlugin
     public InventoryWindow Inventory { get; } = new();
     public CharacterWindow Character { get; }
     public GameArt Art { get; }
-    public Checklist Checklist { get; } = new();
+    public Checklist Checklist { get; }
     public CollectionWindow Collections { get; } = new();
     public FinderWindow Finder { get; } = new();
     public InfoBar Bar { get; }
@@ -41,6 +41,7 @@ public sealed class Plugin : IDalamudPlugin
         Art = new GameArt();
         Character = new CharacterWindow(Art);
         gameWindows = new GameWindows(Art);
+        Checklist = new Checklist { OpenWish = Collections.Show };
         Bar = new InfoBar(Checklist);
         hud = [new Minimap(Art), Bar];
         gameWindows.Enable();

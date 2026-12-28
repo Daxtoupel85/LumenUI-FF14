@@ -28,11 +28,14 @@ public sealed class ItemSources
     private const byte NpcLevelType = 8;
 
     private readonly Dictionary<uint, List<Source>> byItem = [];
+    private readonly Dictionary<string, List<(uint Item, int Count)>> costs = []; // texte du prix, ce qu'il faut payer
     private readonly Dictionary<uint, List<uint>> vendors = []; // boutique, PNJ
     private readonly Dictionary<uint, Place> places = []; // PNJ, endroit
 
     public IReadOnlyList<Source> For(uint item) => byItem.TryGetValue(item, out var list) ? list : [];
     public IReadOnlyList<uint> Vendors(uint shop) => vendors.TryGetValue(shop, out var list) ? list : [];
+    /// <summary>Ce que coûte une provenance ; vide si ce n'est pas un achat ou si une monnaie est inconnue.</summary>
+    public IReadOnlyList<(uint Item, int Count)> CostsOf(Source source) => costs.TryGetValue(source.Text, out var list) ? list : [];
     public Place? PlaceOf(uint npc) => places.GetValueOrDefault(npc);
 
     private void Add(uint item, Source source)
@@ -51,7 +54,9 @@ public sealed class ItemSources
             foreach (var entry in shop)
             {
                 if (!wanted.Contains(entry.Item.RowId) || entry.Item.ValueNullable is not { } item) continue;
-                Add(item.RowId, new Source(FormattableString.Invariant($"{item.PriceMid:N0} gil"), shop.RowId));
+                var gil = FormattableString.Invariant($"{item.PriceMid:N0} gil");
+                costs[gil] = [(Storage.Gil, (int)item.PriceMid)];
+                Add(item.RowId, new Source(gil, shop.RowId));
                 shops.Add(shop.RowId);
             }
 
@@ -90,8 +95,13 @@ public sealed class ItemSources
         foreach (var category in data.GetSubrowExcelSheet<GCScripShopItem>())
         {
             foreach (var entry in category)
-                if (wanted.Contains(entry.Item.RowId))
-                    Add(entry.Item.RowId, new Source(FormattableString.Invariant($"Grand Company: {entry.CostGCSeals:N0} seals")));
+            {
+                if (!wanted.Contains(entry.Item.RowId)) continue;
+                var seals = FormattableString.Invariant($"Grand Company: {entry.CostGCSeals:N0} seals");
+                costs[seals] = [(Storage.Seals, (int)entry.CostGCSeals)];
+                Add(entry.Item.RowId, new Source(seals));
+            }
+
             yield return true;
         }
 
@@ -221,20 +231,24 @@ public sealed class ItemSources
         if (!list.Contains(npc)) list.Add(npc);
     }
 
-    private static string Cost(SpecialShop shop, SpecialShop.ItemStruct entry, Dictionary<uint, uint> tomestones)
+    private string Cost(SpecialShop shop, SpecialShop.ItemStruct entry, Dictionary<uint, uint> tomestones)
     {
         var parts = new List<string>();
+        var paid = new List<(uint Item, int Count)>();
         foreach (var cost in entry.ItemCosts)
         {
             if (cost.CurrencyCost == 0 || cost.ItemCost.RowId == 0) continue;
             var id = cost.ItemCost.RowId;
             // Sous 10, ce n'est pas un objet mais un numéro de monnaie, dont seuls les mémoquartz ont une table.
             if (id < 10) id = shop.UseCurrencyType == 4 ? tomestones.GetValueOrDefault(id) : 0;
+            paid.Add((id, (int)cost.CurrencyCost));
             var name = id == 0 ? "special currency" : Services.Data.GetExcelSheet<Item>().GetRowOrDefault(id)?.Name.ExtractText();
             parts.Add(FormattableString.Invariant($"{cost.CurrencyCost:N0} x {name}"));
         }
 
-        return parts.Count == 0 ? "Exchange" : string.Join(" + ", parts);
+        var text = parts.Count == 0 ? "Exchange" : string.Join(" + ", parts);
+        if (paid.Count > 0 && paid.All(p => p.Item != 0)) costs[text] = paid;
+        return text;
     }
 
     public static Source FromQuest(Quest quest) =>

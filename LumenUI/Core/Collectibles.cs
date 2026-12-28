@@ -153,6 +153,25 @@ public sealed class Collectibles
         foreach (var step in Sources.Build(wanted)) yield return step;
     }
 
+    /// <summary>Vrai si l'élément est débloqué ; faux pour l'équipement, qui se possède au lieu de se débloquer.</summary>
+    public static bool IsUnlocked(CollectionKind kind, uint id)
+    {
+        if (!LateServices.Ready) return false;
+        var data = Services.Data;
+        var unlocks = LateServices.Unlocks;
+        return kind switch
+        {
+            CollectionKind.Mount => data.GetExcelSheet<Mount>().GetRowOrDefault(id) is { } row && unlocks.IsMountUnlocked(row),
+            CollectionKind.Minion => data.GetExcelSheet<Companion>().GetRowOrDefault(id) is { } row && unlocks.IsCompanionUnlocked(row),
+            CollectionKind.Ornament => data.GetExcelSheet<Ornament>().GetRowOrDefault(id) is { } row && unlocks.IsOrnamentUnlocked(row),
+            CollectionKind.Glasses => data.GetExcelSheet<GlassesStyle>().GetRowOrDefault(id) is { } row && unlocks.IsGlassesStyleUnlocked(row),
+            CollectionKind.Emote => data.GetExcelSheet<Emote>().GetRowOrDefault(id) is { } row && unlocks.IsEmoteUnlocked(row),
+            CollectionKind.Orchestrion => data.GetExcelSheet<Orchestrion>().GetRowOrDefault(id) is { } row && unlocks.IsOrchestrionUnlocked(row),
+            CollectionKind.Card => data.GetExcelSheet<TripleTriadCard>().GetRowOrDefault(id) is { } row && unlocks.IsTripleTriadCardUnlocked(row),
+            _ => false,
+        };
+    }
+
     /// <summary>Emplacement d'après EquipSlotCategory ; rien pour les ceintures (6) et les cristaux de job (17).</summary>
     private static PieceSlot? SlotOf(uint category) => category switch
     {
@@ -223,6 +242,7 @@ public sealed class Collectibles
     {
         var owned = new HashSet<uint>(store.Dresser);
         owned.UnionWith(store.Armoire);
+        owned.UnionWith(Storage.Kept(store));
         foreach (var type in Bags)
             foreach (ref readonly var item in Services.Inventory.GetInventoryItems(type))
                 if (!item.IsEmpty)

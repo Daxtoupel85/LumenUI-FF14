@@ -4,8 +4,10 @@ using System.Linq;
 using Dalamud.Game.Inventory;
 using Dalamud.Utility;
 using Lumina.Excel.Sheets;
+using CurrencyManager = FFXIVClientStructs.FFXIV.Client.Game.CurrencyManager;
 using InventoryManager = FFXIVClientStructs.FFXIV.Client.Game.InventoryManager;
 using InventoryType = FFXIVClientStructs.FFXIV.Client.Game.InventoryType;
+using PlayerState = FFXIVClientStructs.FFXIV.Client.Game.UI.PlayerState;
 using RaptureGearsetModule = FFXIVClientStructs.FFXIV.Client.UI.Misc.RaptureGearsetModule;
 using RetainerManager = FFXIVClientStructs.FFXIV.Client.Game.RetainerManager;
 
@@ -25,6 +27,8 @@ public sealed record ItemInfo(uint Id, string Name, uint Icon, byte Rarity, uint
 /// </summary>
 public static class Storage
 {
+    public const uint Gil = 1;
+    public const uint Seals = 20; // sceaux de la Grande Compagnie, quelle qu'elle soit
     private const uint HqOffset = 1_000_000;
     private const string SaddlebagKey = "saddlebag";
     private static readonly string[] RetainerBags = ["InventoryRetainer", "InventoryRetainerLarge"];
@@ -209,8 +213,27 @@ public static class Storage
     /// <summary>Quantité possédée d'une monnaie ou d'un objet d'échange, sacs compris.</summary>
     public static unsafe long CountOf(uint item)
     {
-        if (item == 1) return GameData.Gil;
+        if (item == Gil) return GameData.Gil;
         var manager = InventoryManager.Instance();
-        return manager == null ? 0 : manager->GetInventoryItemCount(item);
+        if (manager == null) return 0;
+        if (item == Seals)
+        {
+            var player = PlayerState.Instance();
+            return player == null || player->GrandCompany == 0 ? 0 : manager->GetCompanySeals(player->GrandCompany);
+        }
+
+        // Certaines monnaies ont leur propre compteur, hors de l'inventaire.
+        var currencies = CurrencyManager.Instance();
+        if (currencies != null && currencies->HasItem(item)) return currencies->GetItemCount(item);
+        return manager->GetInventoryItemCount(item) + (long)manager->GetInventoryItemCount(item, true);
     }
+
+    /// <summary>Vrai si le personnage possède cette pièce, où qu'elle soit (hors objets mis en vente).</summary>
+    public static bool Has(CharacterStore store, uint item) =>
+        store.Dresser.Contains(item) || store.Armoire.Contains(item) || CountOf(item) > 0
+        || store.Boxes.Values.Any(b => b.Kind != PlaceKind.Market && (b.Items.ContainsKey(item) || b.Items.ContainsKey(item + HqOffset)));
+
+    /// <summary>Objets retenus dans la sacoche et chez les servants.</summary>
+    public static IEnumerable<uint> Kept(CharacterStore store) =>
+        store.Boxes.Values.Where(b => b.Kind != PlaceKind.Market).SelectMany(b => b.Items.Keys).Select(id => id % HqOffset);
 }
