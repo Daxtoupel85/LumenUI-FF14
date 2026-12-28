@@ -282,7 +282,7 @@ public static class Artwork
                 Box(c, 220, 12, 273, 66, p.Panel, p.Line);
                 c.Frame(291, 11, 345, 65, 2, Black);
                 c.Frame(293, 13, 343, 63, 2, p.Line);
-                Box(c, 10, 74, 58, 122, p.Field, p.Line);
+                // La case en 2,66 (64 x 64) reste vide : elle ne sert que de fond aux logos de job, qui n'en ont plus.
                 Slot(c, 70, 76, 118, 124, p);
                 Slot(c, 124, 76, 152, 104, p);
                 c.Fill(156, 78, 280, 92, new Ink(0, 0, 0, 0.35f));
