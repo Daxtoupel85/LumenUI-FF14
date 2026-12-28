@@ -91,6 +91,9 @@ public sealed class SettingsWindow(Plugin plugin)
             if (ImGui.Button(plugin.Editing ? "Stop moving" : "Move elements")) plugin.Editing = !plugin.Editing;
             ImGui.SameLine();
             if (ImGui.Button("Reset positions")) plugin.ResetPositions();
+            ImGui.SameLine();
+            if (ImGui.Button("Set keybinds")) plugin.ToggleKeybinds();
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Hover a hotbar slot and press a key");
             if (plugin.Editing) ImGui.TextColored(Theme.Muted, "Drag an element or a game window. Shift turns snapping off, right-click puts a game window back.");
             ImGui.Spacing();
 

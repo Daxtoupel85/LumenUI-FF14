@@ -11,6 +11,7 @@ public sealed class LateServices
 {
     [PluginService] public static IUnlockState Unlocks { get; private set; } = null!;
     [PluginService] public static INotificationManager Notifications { get; private set; } = null!;
+    [PluginService] public static IKeyState Keys { get; private set; } = null!;
 
     public static bool Ready { get; private set; }
 
@@ -18,6 +19,6 @@ public sealed class LateServices
     {
         if (Ready) return;
         Services.Interface.Create<LateServices>();
-        Ready = Unlocks != null && Notifications != null;
+        Ready = Unlocks != null && Notifications != null && Keys != null;
     }
 }

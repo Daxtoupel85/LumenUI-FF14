@@ -30,6 +30,7 @@ public sealed class Plugin : IDalamudPlugin
     public Checklist Checklist { get; }
     public CollectionWindow Collections { get; } = new();
     public FinderWindow Finder { get; } = new();
+    public KeybindMode Keybinds { get; } = new();
     public InfoBar Bar { get; }
 
     public Plugin(IDalamudPluginInterface pluginInterface)
@@ -48,7 +49,7 @@ public sealed class Plugin : IDalamudPlugin
 
         Services.Commands.AddHandler(Command, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Options. /lumen inv: inventory, /lumen char: character sheet, /lumen todo: checklist, /lumen col: collections, /lumen find: find an item anywhere, /lumen edit: move elements and game windows.",
+            HelpMessage = "Options. /lumen inv: inventory, /lumen char: character sheet, /lumen todo: checklist, /lumen col: collections, /lumen find: find an item anywhere, /lumen bind: set hotbar keybinds by hovering, /lumen edit: move elements and game windows.",
         });
         pluginInterface.UiBuilder.Draw += Draw;
         pluginInterface.UiBuilder.OpenConfigUi += ToggleSettings;
@@ -85,6 +86,13 @@ public sealed class Plugin : IDalamudPlugin
     private void ToggleSettings() => settings.Open = !settings.Open;
     private void ToggleInventory() => Inventory.Open = !Inventory.Open;
 
+    public void ToggleKeybinds()
+    {
+        Editing = false;
+        Keybinds.Toggle();
+    }
+
+
     private void OnCommand(string command, string args)
     {
         // « /lumen find potion » cherche tout de suite.
@@ -102,6 +110,7 @@ public sealed class Plugin : IDalamudPlugin
             case "char" or "character" or "perso" or "fiche": Character.Open = !Character.Open; break;
             case "todo" or "checklist": Checklist.Toggle(); break;
             case "col" or "collec" or "collection" or "collections": Collections.Open = !Collections.Open; break;
+            case "bind" or "kb" or "keybind" or "keybinds": ToggleKeybinds(); break;
             case "edit": Editing = !Editing; break;
             default: ToggleSettings(); break;
         }
@@ -127,6 +136,7 @@ public sealed class Plugin : IDalamudPlugin
 
         Guard("Services", LateServices.Load);
         if (config.FinderEnabled) Guard("Storage", Storage.Update);
+        Guard("Keybinds", Keybinds.Update);
         Guard("Checklist", Checklist.Update);
         Guard("Collections", Collections.Update);
         Guard("Game windows", () => gameWindows.Update(Editing));
@@ -172,6 +182,7 @@ public sealed class Plugin : IDalamudPlugin
                 Guard("Checklist window", Checklist.Draw);
                 Guard("Collections window", Collections.Draw);
                 Guard("Item finder", Finder.Draw);
+                Guard("Keybind mode", Keybinds.Draw);
             }
 
             Guard("Options", settings.Draw);

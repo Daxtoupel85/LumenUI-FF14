@@ -13,6 +13,8 @@ Les textes du plugin sont en anglais, comme le client du jeu visé. Version de d
 | `/lumen char` | Fiche personnage |
 | `/lumen todo` | Pense-bête : roulettes, tribus, livraisons, servants et alertes |
 | `/lumen col` | Collections : ce qui manque, où l'obtenir, et essayage des tenues et des pièces |
+| `/lumen find` | Chercher un objet partout : sacs, arsenal, sacoche, commode, armoire et servants (`/lumen find potion` cherche tout de suite), et le grand ménage |
+| `/lumen bind` | Raccourcis au survol : souris sur une case de la barre d'action, puis la touche ; Échap l'enlève |
 | `/lumen edit` | Déplacer les éléments et les fenêtres du jeu (Maj coupe l'aimantation, clic droit rend sa place à une fenêtre du jeu) |
 
 ## Icônes et boutons
