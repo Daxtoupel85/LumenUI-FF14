@@ -69,6 +69,7 @@ public sealed class Plugin : IDalamudPlugin
         {
             if (nativeMapHidden) SetNativeMapVisible(true);
             gameWindows.Restore();
+            FittingRoom.Restore();
         }).Wait(1000);
     }
 

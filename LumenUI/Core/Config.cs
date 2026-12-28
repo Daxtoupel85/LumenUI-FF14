@@ -84,6 +84,11 @@ public sealed class Config : IPluginConfiguration
     public List<ManualTask> ManualTasks = new();
     public bool ManualSeeded; // tâches de départ déjà ajoutées
 
+    // Cabine d'essayage : agrandissement voulu, taille d'origine et dernière taille posée (0 : aucune).
+    public float FittingRoomSize = 1.5f;
+    public float FittingRoomBase;
+    public float FittingRoomApplied;
+
     // Par personnage, d'après son numéro de contenu.
     public Dictionary<ulong, CharacterStore> Characters = new();
 

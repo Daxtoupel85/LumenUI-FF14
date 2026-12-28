@@ -285,7 +285,7 @@ public sealed class GameWindows(GameArt art)
     public void Draw(bool editing, IReadOnlyList<HudElement> hud)
     {
         var vp = ImGuiHelpers.MainViewport;
-        screen = vp.Size;
+        screen = FittingRoom.Screen = vp.Size;
         if (!editing || !Cfg.GameWindowsMove) return;
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
         ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, 0f);

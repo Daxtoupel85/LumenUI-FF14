@@ -145,6 +145,11 @@ public sealed class SettingsWindow(Plugin plugin)
             Check("Hide completed", ref cfg.ChecklistHideDone);
             ImGui.Spacing();
 
+            Theme.Section("Collections");
+            Slider("Fitting room size", ref cfg.FittingRoomSize, 1, 2.5f, "x %.1f");
+            ImGui.TextColored(Theme.Muted, "Never larger than the screen.");
+            ImGui.Spacing();
+
             Theme.Section("Game windows");
             Check("Let me move them", ref cfg.GameWindowsMove);
             Check("Restyle their frames and backgrounds", ref cfg.GameWindowsSkin);
