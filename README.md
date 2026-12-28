@@ -12,7 +12,7 @@ Version de développement. Les plugins tiers ne sont pas autorisés par Square E
 | `/lumen inv` | Inventaire |
 | `/lumen perso` | Fiche personnage |
 | `/lumen todo` | Pense-bête : roulettes, tribus, livraisons, servants et alertes |
-| `/lumen collec` | Collections : ce qui manque, où l'obtenir, et essayage des tenues |
+| `/lumen collec` | Collections : ce qui manque, où l'obtenir, et essayage des tenues et des pièces |
 | `/lumen edit` | Déplacer les éléments et les fenêtres du jeu (Maj coupe l'aimantation, clic droit rend sa place à une fenêtre du jeu) |
 
 ## Icônes et boutons

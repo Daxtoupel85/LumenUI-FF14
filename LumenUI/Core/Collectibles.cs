@@ -9,7 +9,8 @@ using UIState = FFXIVClientStructs.FFXIV.Client.Game.UI.UIState;
 
 namespace LumenUI.Core;
 
-public enum CollectionKind { Outfit, Mount, Minion, Ornament, Glasses, Emote, Orchestrion, Card }
+public enum CollectionKind { Outfit, Mount, Minion, Ornament, Glasses, Emote, Orchestrion, Card, Piece }
+public enum PieceSlot { Weapon, OffHand, Head, Body, Hands, Legs, Feet, Ears, Neck, Wrists, Ring }
 
 /// <summary>Un élément de collection. Pour une tenue, Pieces donne ses pièces ; sinon Items donne les objets qui le débloquent.</summary>
 public sealed class Collectible(CollectionKind kind, uint id, string name, uint icon, Func<bool>? unlocked)
@@ -21,6 +22,7 @@ public sealed class Collectible(CollectionKind kind, uint id, string name, uint 
     public Func<bool>? Unlocked => unlocked;
     public List<uint> Items { get; } = [];
     public uint[] Pieces { get; init; } = [];
+    public PieceSlot Slot { get; init; } // pièce seule
     public List<Source> Direct { get; } = [];
     public bool Owned { get; set; }
     public int OwnedPieces { get; set; }
@@ -117,6 +119,7 @@ public sealed class Collectibles
         yield return true;
 
         // L'objet qui débloque chaque élément.
+        var inSets = Sets().Values.SelectMany(p => p).ToHashSet();
         var index = lists.Values.SelectMany(l => l).ToDictionary(c => (c.Kind, c.Id));
         foreach (var item in items)
         {
@@ -138,14 +141,37 @@ public sealed class Collectibles
                     foreach (var emote in emotes) emote.Items.Add(item.RowId);
             }
 
+            // Les pièces qui ne font partie d'aucune tenue.
+            if (SlotOf(item.EquipSlotCategory.RowId) is { } slot && item.Icon != 0 && !inSets.Contains(item.RowId) && !item.Name.IsEmpty)
+                Add(new Collectible(CollectionKind.Piece, item.RowId, item.Name.ExtractText(), item.Icon, null) { Pieces = [item.RowId], Slot = slot });
+
             yield return true;
         }
 
-        var wanted = index.Values.SelectMany(c => c.Items.Concat(c.Pieces)).ToHashSet();
+        lists[CollectionKind.Piece].Reverse(); // les plus récentes d'abord
+        var wanted = lists.Values.SelectMany(l => l).SelectMany(c => c.Items.Concat(c.Pieces)).ToHashSet();
         foreach (var step in Sources.Build(wanted)) yield return step;
     }
 
-    /// <summary>Retient la commode de mirage et l'armoire quand le jeu les a chargées.</summary>
+    /// <summary>Emplacement d'après EquipSlotCategory ; rien pour les ceintures (6) et les cristaux de job (17).</summary>
+    private static PieceSlot? SlotOf(uint category) => category switch
+    {
+        0 or 6 or 17 => null,
+        1 or 13 or 14 => PieceSlot.Weapon,
+        2 => PieceSlot.OffHand,
+        3 => PieceSlot.Head,
+        5 => PieceSlot.Hands,
+        7 or 18 => PieceSlot.Legs,
+        8 => PieceSlot.Feet,
+        9 => PieceSlot.Ears,
+        10 => PieceSlot.Neck,
+        11 => PieceSlot.Wrists,
+        12 => PieceSlot.Ring,
+        _ => PieceSlot.Body, // seul, ou couvrant aussi d'autres emplacements
+    };
+
+    /// <summary>Retient la commode
+ de mirage et l'armoire quand le jeu les a chargées.</summary>
     public unsafe void Remember(CharacterStore store)
     {
         var changed = false;

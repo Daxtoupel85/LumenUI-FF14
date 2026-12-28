@@ -19,6 +19,7 @@ public sealed class CollectionWindow
     private static readonly (CollectionKind Kind, string Label)[] Kinds =
     [
         (CollectionKind.Outfit, "Tenues"),
+        (CollectionKind.Piece, "Pièces"),
         (CollectionKind.Mount, "Montures"),
         (CollectionKind.Minion, "Mascottes"),
         (CollectionKind.Ornament, "Accessoires"),
@@ -29,6 +30,9 @@ public sealed class CollectionWindow
     ];
 
     private static readonly string[] FilterLabels = ["Tout", "Manquants", "Obtenus"];
+    // Dans l'ordre de PieceSlot, après « Tous ».
+    private static readonly string[] SlotLabels =
+        ["Tous les emplacements", "Arme", "Main secondaire", "Tête", "Torse", "Mains", "Jambes", "Pieds", "Oreilles", "Cou", "Poignets", "Doigts"];
     private const double BudgetMs = 4;
     private const int MaxSources = 12;
 
@@ -37,6 +41,7 @@ public sealed class CollectionWindow
     private bool started, ready;
     private CollectionKind kind = CollectionKind.Outfit;
     private Filter filter = Filter.All;
+    private int slot; // 0 : tous
     private string search = "";
     private Collectible? selected;
     private uint selectedPiece;
@@ -94,6 +99,7 @@ public sealed class CollectionWindow
         var query = search.Trim();
         shown = data.Of(kind)
             .Where(c => filter == Filter.All || c.Owned == (filter == Filter.Owned))
+            .Where(c => kind != CollectionKind.Piece || slot == 0 || (int)c.Slot == slot - 1)
             .Where(c => query.Length == 0 || InventoryWindow.Contains(c.Name, query))
             .ToList();
     }
@@ -165,6 +171,12 @@ public sealed class CollectionWindow
         {
             filter = (Filter)current;
             Apply();
+        }
+
+        if (kind == CollectionKind.Piece)
+        {
+            ImGui.SetNextItemWidth(-1);
+            if (ImGui.Combo("##slot", ref slot, SlotLabels, SlotLabels.Length)) Apply();
         }
 
         if (ImGui.BeginChild("##grid", Vector2.Zero))
@@ -241,10 +253,10 @@ public sealed class CollectionWindow
         if (selected is not { } c)
         {
             ImGui.TextWrapped("Choisis un élément pour voir où l'obtenir.");
-            if (kind != CollectionKind.Outfit) return;
+            if (kind is not (CollectionKind.Outfit or CollectionKind.Piece)) return;
             ImGui.Spacing();
             ImGui.PushStyleColor(ImGuiCol.Text, Theme.Muted);
-            ImGui.TextWrapped("Pour les tenues, ouvre une fois ta commode de mirage et ton armoire : LumenUI retient ce qu'elles contiennent.");
+            ImGui.TextWrapped("Pour l'équipement, ouvre une fois ta commode de mirage et ton armoire : LumenUI retient ce qu'elles contiennent.");
             ImGui.PopStyleColor();
             return;
         }
@@ -256,7 +268,20 @@ public sealed class CollectionWindow
         ImGui.TextColored(Theme.Muted, c.Owned ? "Obtenu" : c.OwnedPieces > 0 ? $"{c.OwnedPieces} pièce(s) sur {c.Pieces.Length}" : "Manquant");
         ImGui.Dummy(new Vector2(0, 2 * s));
 
-        if (c.Pieces.Length > 0)
+        if (c.Kind == CollectionKind.Piece)
+        {
+            if (Services.Data.GetExcelSheet<Item>().GetRowOrDefault(c.Id) is { } gear)
+            {
+                ImGui.TextColored(Theme.Muted, $"{SlotLabels[(int)c.Slot + 1]}  -  niveau {gear.LevelEquip}, objet {gear.LevelItem.RowId}");
+                ImGui.PushStyleColor(ImGuiCol.Text, Theme.Muted);
+                ImGui.TextWrapped(gear.ClassJobCategory.ValueNullable?.Name.ExtractText() ?? "");
+                ImGui.PopStyleColor();
+            }
+
+            if (ImGui.Button("Essayer")) FittingRoom.Try(c.Pieces);
+            ImGui.Dummy(new Vector2(0, 4 * s));
+        }
+        else if (c.Pieces.Length > 0)
         {
             if (ImGui.Button("Essayer la tenue")) FittingRoom.Try(c.Pieces);
             ImGui.SameLine(0, 6 * s);
@@ -272,6 +297,7 @@ public sealed class CollectionWindow
         var lines = 0;
         var seen = new HashSet<string>();
         foreach (var source in sources) DrawSource(source, seen, ref lines);
+        if (seen.Count > lines) ImGui.TextColored(Theme.Muted, $"et {seen.Count - lines} autre(s)");
         if (lines > 0) return;
         ImGui.PushStyleColor(ImGuiCol.Text, Theme.Muted);
         ImGui.TextWrapped(ready
@@ -320,7 +346,7 @@ public sealed class CollectionWindow
 
     private static void DrawPlace(string text, string? npc, Place? place, HashSet<string> seen, ref int lines)
     {
-        if (lines >= MaxSources || !seen.Add($"{text}|{npc}|{place?.Zone}")) return;
+        if (!seen.Add($"{text}|{npc}|{place?.Zone}") || lines >= MaxSources) return;
         lines++;
         ImGui.TextWrapped(text);
         if (npc != null) ImGui.TextColored(Theme.Muted, npc);
