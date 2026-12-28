@@ -19,6 +19,15 @@ public static class Theme
     public static float Scale => ImGuiHelpers.GlobalScale;
     public static Vector4 Panel => Lighten(Cfg.Background, 0.045f);
     public static Vector4 Border => Lighten(Cfg.Background, 0.12f);
+    /// <summary>Contour d'une fenêtre du jeu au repos.</summary>
+    public static Vector4 Frame => Lighten(Cfg.Background, 0.175f);
+    /// <summary>Contour de la fenêtre du jeu active.</summary>
+    public static Vector4 ActiveFrame => Cfg.ActiveFrame switch
+    {
+        ActiveFrameMode.Custom => Cfg.ActiveFrameColor,
+        ActiveFrameMode.None => Frame,
+        _ => Cfg.Accent,
+    };
 
     public static uint U32(Vector4 c) => ImGui.ColorConvertFloat4ToU32(c);
     public static Vector4 Alpha(Vector4 c, float a) => c with { W = a };

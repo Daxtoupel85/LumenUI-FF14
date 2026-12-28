@@ -6,6 +6,7 @@ using Dalamud.Configuration;
 namespace LumenUI.Core;
 
 public enum GroupMode { Simple, Detailed, Bags, None }
+public enum ActiveFrameMode { Theme, Custom, None }
 public enum SortMode { Category, Name, ItemLevel, Rarity, Quantity }
 
 [Serializable]
@@ -47,6 +48,10 @@ public sealed class Config : IPluginConfiguration
     public bool GameWindowsMove = true;
     public bool GameWindowsSkin = true;
     public float GameSkinStrength = 1f;
+
+    // Contour de la fenêtre active ; la couleur reste transparente tant que le joueur n'en a pas choisi.
+    public ActiveFrameMode ActiveFrame = ActiveFrameMode.Theme;
+    public Vector4 ActiveFrameColor;
 
     // Coin haut gauche de chaque fenêtre du jeu déplacée, en fraction de l'écran.
     public Dictionary<string, Vector2> GamePositions = new();

@@ -52,6 +52,7 @@ public sealed class Palette
     public Ink Field;
     public Ink Line;
     public Ink Accent;
+    public Ink Active; // contour de la fenêtre active
     public Ink Text;
     public Ink Window; // fond des fenêtres, avec sa transparence
 }
@@ -399,7 +400,7 @@ public static class Artwork
         if (part == "v" || part == "hv") { y0 = -8; y1 = height + 8; }
         var c = new Canvas(width, height);
         c.Put(x0, y0, x1, y1, Black);
-        c.Put(x0 + 2, y0 + 2, x1 - 2, y1 - 2, active ? p.Accent : p.Line);
+        c.Put(x0 + 2, y0 + 2, x1 - 2, y1 - 2, active ? p.Active : p.Line);
         c.Put(x0 + 4, y0 + 4, x1 - 4, y1 - 4, p.Window);
         return c;
     }

@@ -142,6 +142,8 @@ public sealed class GameArt : IDisposable
     private static string Fingerprint()
     {
         var text = FormattableString.Invariant($"{ArtVersion}|{Cfg.Accent}|{Cfg.Background}|{Cfg.RoleTank}|{Cfg.RoleHealer}|{Cfg.RoleDamage}|{Cfg.RoleCrafter}|{Cfg.RoleGatherer}");
+        // Ajouté seulement si réglé : sinon les images déjà faites restent valables.
+        if (Cfg.ActiveFrame != ActiveFrameMode.Theme) text += FormattableString.Invariant($"|{Theme.ActiveFrame}");
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..12];
     }
 
@@ -243,8 +245,9 @@ public sealed class GameArt : IDisposable
     {
         Panel = ToInk(Theme.Lighten(Cfg.Background, 0.09f)),
         Field = ToInk(Cfg.Background * 0.8f),
-        Line = ToInk(Theme.Lighten(Cfg.Background, 0.175f)),
+        Line = ToInk(Theme.Frame),
         Accent = ToInk(Cfg.Accent),
+        Active = ToInk(Theme.ActiveFrame),
         Text = ToInk(Theme.Text),
         Window = new Ink(Cfg.Background.X, Cfg.Background.Y, Cfg.Background.Z, Cfg.Background.W),
     };
