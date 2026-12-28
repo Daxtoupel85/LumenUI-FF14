@@ -257,7 +257,7 @@ public sealed class Checklist
     {
         var shown = lines.Where(l => !Cfg.ChecklistHidden.Contains(l.Id)).ToList();
         if (shown.Count == 0) return;
-        Theme.Section(title, reset == null ? null : $"{shown.Count(l => l.Done)} / {shown.Count}  -  remise à zéro dans {reset}");
+        Theme.Section(title, reset == null ? null : $"{shown.Count(l => l.Done)} / {shown.Count}  -  encore {reset}");
         // Un servant en route n'est pas une tâche faite : il reste toujours affiché.
         var hideDone = Cfg.ChecklistHideDone && reset != null;
         foreach (var line in shown)
