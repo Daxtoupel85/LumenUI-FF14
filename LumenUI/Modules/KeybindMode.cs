@@ -217,14 +217,14 @@ public sealed class KeybindMode
     private string CommandName(int id)
     {
         if (id is >= FirstSlot and < PetBar) return SlotName((id - FirstSlot) / SlotsPerBar, (id - FirstSlot) % SlotsPerBar);
-        if (IsSlot(id)) return $"Pet hotbar, slot {id - PetBar + 1}";
+        if (IsSlot(id)) return $"Pet Hotbar - Slot {id - PetBar + 1}";
         commands ??= Services.Data.GetExcelSheet<ConfigKey>().Where(r => !r.Label.IsEmpty && !r.Text.IsEmpty)
             .GroupBy(r => r.Label.ExtractText()).ToDictionary(g => g.Key, g => g.First().Text.ExtractText());
         var name = ((InputId)id).ToString();
         return commands.GetValueOrDefault(name, name);
     }
 
-    private static string SlotName(int bar, int slot) => $"Hotbar {bar + 1}, slot {slot + 1}";
+    private static string SlotName(int bar, int slot) => $"Hotbar {bar + 1} - Slot {slot + 1}";
 
     private string NameOf(KeySetting key, bool brief)
     {
@@ -281,7 +281,7 @@ public sealed class KeybindMode
                 var max = origin + new Vector2(bounds.Pos2.X, bounds.Pos2.Y);
                 if (max.X - min.X < 8 || max.Y - min.Y < 8) continue;
                 cells.Add(bar == 10
-                    ? new Cell(PetBar + slot, $"Pet hotbar, slot {slot + 1}", min, max)
+                    ? new Cell(PetBar + slot, $"Pet Hotbar - Slot {slot + 1}", min, max)
                     : new Cell(FirstSlot + bar * SlotsPerBar + slot, SlotName(bar, slot), min, max));
             }
 
