@@ -69,7 +69,12 @@ public sealed class CollectionWindow
             var clock = Stopwatch.StartNew();
             while (clock.Elapsed.TotalMilliseconds < BudgetMs)
             {
-                if (work.MoveNext()) continue;
+                if (work.MoveNext())
+                {
+                    if (work.Current) continue;
+                    break; // un fichier se charge : la suite à la prochaine image
+                }
+
                 work = null;
                 ready = true;
                 break;

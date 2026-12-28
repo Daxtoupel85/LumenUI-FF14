@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Threading;
 using Dalamud.Utility;
 using Lumina.Data.Files;
 using Lumina.Data.Parsing.Layer;
@@ -40,7 +41,7 @@ public sealed class ItemSources
         if (!list.Contains(source)) list.Add(source);
     }
 
-    /// <summary>Lit les tables par petits morceaux : chaque étape rend la main.</summary>
+    /// <summary>Lit les tables par petits morceaux : chaque étape rend la main. Faux : attendre l'image suivante.</summary>
     public IEnumerable<bool> Build(IReadOnlySet<uint> wanted)
     {
         var data = Services.Data;
@@ -151,34 +152,31 @@ public sealed class ItemSources
             var background = territory.Bg.ExtractText();
             var end = background.IndexOf("/level/", StringComparison.Ordinal);
             if (end < 0 || !seen.Add(background)) continue;
-            ReadZone($"bg/{background[..end]}/level/planevent.lgb", territory, missing);
+            // Fichiers lourds : Dalamud les lit en arrière-plan, pour ne pas saccader le jeu.
+            var file = data.GetFileAsync<LgbFile>($"bg/{background[..end]}/level/planevent.lgb", CancellationToken.None);
+            while (!file.IsCompleted) yield return false;
+            if (file.IsCompletedSuccessfully) ReadZone(file.Result, territory, missing);
+            else Services.Log.Debug(file.Exception, "Décor illisible : {Zone}", background);
             yield return true;
         }
     }
 
-    private void ReadZone(string path, TerritoryType territory, HashSet<uint> missing)
+    private void ReadZone(LgbFile? file, TerritoryType territory, HashSet<uint> missing)
     {
-        try
+        if (file == null) return;
+        foreach (var layer in file.Layers)
         {
-            if (Services.Data.GetFile<LgbFile>(path) is not { } file) return;
-            foreach (var layer in file.Layers)
+            if (layer.FestivalID != 0) continue; // PNJ d'un événement passé
+            foreach (var instance in layer.InstanceObjects)
             {
-                if (layer.FestivalID != 0) continue; // PNJ d'un événement passé
-                foreach (var instance in layer.InstanceObjects)
-                {
-                    if (instance.AssetType != LayerEntryType.EventNPC || instance.Object is not LayerCommon.ENPCInstanceObject npc) continue;
-                    var id = npc.ParentData.ParentData.BaseId;
-                    if (!missing.Contains(id)) continue;
-                    var p = instance.Transform.Translation;
-                    if (MakePlace(territory, territory.Map.ValueNullable, new Vector3(p.X, p.Y, p.Z)) is not { } place) continue;
-                    places[id] = place;
-                    missing.Remove(id);
-                }
+                if (instance.AssetType != LayerEntryType.EventNPC || instance.Object is not LayerCommon.ENPCInstanceObject npc) continue;
+                var id = npc.ParentData.ParentData.BaseId;
+                if (!missing.Contains(id)) continue;
+                var p = instance.Transform.Translation;
+                if (MakePlace(territory, territory.Map.ValueNullable, new Vector3(p.X, p.Y, p.Z)) is not { } place) continue;
+                places[id] = place;
+                missing.Remove(id);
             }
-        }
-        catch (Exception ex)
-        {
-            Services.Log.Debug(ex, "Décor illisible : {Path}", path);
         }
     }
 
