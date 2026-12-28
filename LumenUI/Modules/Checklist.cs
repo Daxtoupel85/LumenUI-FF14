@@ -5,11 +5,14 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Utility;
-using FFXIVClientStructs.FFXIV.Client.Game;
-using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using Lumina.Excel.Sheets;
-using InstanceContent = FFXIVClientStructs.FFXIV.Client.Game.UI.InstanceContent;
 using LumenUI.Core;
+using InstanceContent = FFXIVClientStructs.FFXIV.Client.Game.UI.InstanceContent;
+using InventoryManager = FFXIVClientStructs.FFXIV.Client.Game.InventoryManager;
+using PlayerState = FFXIVClientStructs.FFXIV.Client.Game.UI.PlayerState;
+using QuestManager = FFXIVClientStructs.FFXIV.Client.Game.QuestManager;
+using RetainerManager = FFXIVClientStructs.FFXIV.Client.Game.RetainerManager;
+using SatisfactionSupplyManager = FFXIVClientStructs.FFXIV.Client.Game.SatisfactionSupplyManager;
 
 namespace LumenUI.Modules;
 
