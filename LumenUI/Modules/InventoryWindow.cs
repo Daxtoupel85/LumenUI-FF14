@@ -130,7 +130,7 @@ public sealed class InventoryWindow
         ImGui.Dummy(new Vector2(0, 2 * s));
     }
 
-    private static bool Contains(string text, string query) =>
+    internal static bool Contains(string text, string query) =>
         CultureInfo.InvariantCulture.CompareInfo.IndexOf(text, query, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
 
     private void DrawItems(Config cfg)

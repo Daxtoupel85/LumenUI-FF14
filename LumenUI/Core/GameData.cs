@@ -43,6 +43,16 @@ public static class GameData
         return low;
     }
 
+    /// <summary>Nombre de pièces portées dont la symbiose est complète.</summary>
+    public static int FullSpiritbond()
+    {
+        var count = 0;
+        foreach (ref readonly var i in Services.Inventory.GetInventoryItems(GameInventoryType.EquippedItems))
+            if (!i.IsEmpty && i.InventorySlot != 13 && !i.IsCollectable && i.SpiritbondOrCollectability >= 10000)
+                count++;
+        return count;
+    }
+
     public static string EorzeaTime()
     {
         // Une heure d'Éorzéa dure 175 secondes réelles.

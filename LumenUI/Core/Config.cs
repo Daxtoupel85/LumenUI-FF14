@@ -19,6 +19,8 @@ public sealed class Config : IPluginConfiguration
     public bool CharacterEnabled = true;
     public bool MinimapEnabled = true;
     public bool InfoBarEnabled = true;
+    public bool ChecklistEnabled = true;
+    public bool CollectionsEnabled = true;
 
     // Thème
     public Vector4 Accent = new(0.36f, 0.72f, 0.96f, 1f);
@@ -72,9 +74,27 @@ public sealed class Config : IPluginConfiguration
     public bool BarSlots = true;
     public bool BarDurability = true;
     public bool BarFps = true;
+    public bool BarChecklist = true;
+
+    // Pense-bête
+    public bool ChecklistOpen;
+    public bool ChecklistHideDone;
+    public bool ChecklistNotify = true;
+    public HashSet<string> ChecklistHidden = new();
+    public List<ManualTask> ManualTasks = new();
+    public bool ManualSeeded; // tâches de départ déjà ajoutées
+
+    // Par personnage, d'après son numéro de contenu.
+    public Dictionary<ulong, CharacterStore> Characters = new();
 
     // Position du centre de chaque élément du HUD, en fraction de l'écran.
     public Dictionary<string, Vector2> Positions = new();
+
+    public CharacterStore Character(ulong id)
+    {
+        if (!Characters.TryGetValue(id, out var store)) Characters[id] = store = new CharacterStore();
+        return store;
+    }
 
     public void Save() => Services.Interface.SavePluginConfig(this);
 }

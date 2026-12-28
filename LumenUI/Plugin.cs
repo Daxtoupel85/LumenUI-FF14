@@ -27,7 +27,9 @@ public sealed class Plugin : IDalamudPlugin
     public InventoryWindow Inventory { get; } = new();
     public CharacterWindow Character { get; }
     public GameArt Art { get; }
-    public InfoBar Bar { get; } = new();
+    public Checklist Checklist { get; } = new();
+    public CollectionWindow Collections { get; } = new();
+    public InfoBar Bar { get; }
 
     public Plugin(IDalamudPluginInterface pluginInterface)
     {
@@ -38,12 +40,13 @@ public sealed class Plugin : IDalamudPlugin
         Art = new GameArt();
         Character = new CharacterWindow(Art);
         gameWindows = new GameWindows(Art);
+        Bar = new InfoBar(Checklist);
         hud = [new Minimap(Art), Bar];
         gameWindows.Enable();
 
         Services.Commands.AddHandler(Command, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Options. /lumen inv : inventaire, /lumen perso : fiche, /lumen edit : déplacer les éléments et les fenêtres du jeu.",
+            HelpMessage = "Options. /lumen inv : inventaire, /lumen perso : fiche, /lumen todo : pense-bête, /lumen collec : collections, /lumen edit : déplacer les éléments et les fenêtres du jeu.",
         });
         pluginInterface.UiBuilder.Draw += Draw;
         pluginInterface.UiBuilder.OpenConfigUi += ToggleSettings;
@@ -85,6 +88,8 @@ public sealed class Plugin : IDalamudPlugin
         {
             case "inv" or "inventaire": ToggleInventory(); break;
             case "perso" or "fiche": Character.Open = !Character.Open; break;
+            case "todo" or "pense-bete" or "pense-bête": Checklist.Toggle(); break;
+            case "collec" or "collections": Collections.Open = !Collections.Open; break;
             case "edit": Editing = !Editing; break;
             default: ToggleSettings(); break;
         }
@@ -107,6 +112,9 @@ public sealed class Plugin : IDalamudPlugin
         if (hide || nativeMapHidden) SetNativeMapVisible(!hide);
         if (!loggedIn) return;
 
+        Guard("Services", LateServices.Load);
+        Guard("Pense-bête", Checklist.Update);
+        Guard("Collections", Collections.Update);
         Guard("Fenêtres du jeu", () => gameWindows.Update(Editing));
 
         var bags = AnyVisible(GameBags);
@@ -147,6 +155,8 @@ public sealed class Plugin : IDalamudPlugin
                 Guard("Déplacement des fenêtres du jeu", () => gameWindows.Draw(Editing, hud));
                 Guard("Inventaire", Inventory.Draw);
                 Guard("Personnage", Character.Draw);
+                Guard("Affichage du pense-bête", Checklist.Draw);
+                Guard("Affichage des collections", Collections.Draw);
             }
 
             Guard("Options", settings.Draw);

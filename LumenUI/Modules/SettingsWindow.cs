@@ -101,6 +101,12 @@ public sealed class SettingsWindow(Plugin plugin)
             Check("Fiche personnage", ref cfg.CharacterEnabled);
             ImGui.SameLine(220 * s);
             if (ImGui.Button("Ouvrir##chara")) plugin.Character.Open = true;
+            Check("Pense-bête", ref cfg.ChecklistEnabled);
+            ImGui.SameLine(220 * s);
+            if (ImGui.Button("Ouvrir##todo")) plugin.Checklist.Toggle();
+            Check("Collections", ref cfg.CollectionsEnabled);
+            ImGui.SameLine(220 * s);
+            if (ImGui.Button("Ouvrir##collec")) plugin.Collections.Open = true;
             Check("Mini-carte", ref cfg.MinimapEnabled);
             Check("Barre d'infos", ref cfg.InfoBarEnabled);
             ImGui.Spacing();
@@ -132,6 +138,11 @@ public sealed class SettingsWindow(Plugin plugin)
             Check("Afficher le niveau d'objet", ref cfg.ShowItemLevel);
             Check("Ouvrir en même temps que l'inventaire du jeu", ref cfg.InventoryFollowsGame);
             Check("Ouvrir en même temps que la fiche du jeu", ref cfg.CharacterFollowsGame);
+            ImGui.Spacing();
+
+            Theme.Section("Pense-bête");
+            Check("Prévenir quand un servant a fini ou qu'une alerte apparaît", ref cfg.ChecklistNotify);
+            Check("Cacher ce qui est fait", ref cfg.ChecklistHideDone);
             ImGui.Spacing();
 
             Theme.Section("Fenêtres du jeu");
@@ -179,6 +190,7 @@ public sealed class SettingsWindow(Plugin plugin)
             Check("Gils", ref cfg.BarGil);
             Check("Place dans les sacs", ref cfg.BarSlots);
             Check("État de l'équipement", ref cfg.BarDurability);
+            Check("Pense-bête (clic pour l'ouvrir)", ref cfg.BarChecklist);
             Check("FPS", ref cfg.BarFps);
         }
 

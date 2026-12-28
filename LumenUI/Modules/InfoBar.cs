@@ -6,9 +6,10 @@ using LumenUI.Core;
 
 namespace LumenUI.Modules;
 
-public sealed class InfoBar() : HudElement("infobar", "Barre d'infos", new Vector2(0.5f, 0.985f))
+public sealed class InfoBar(Checklist checklist) : HudElement("infobar", "Barre d'infos", new Vector2(0.5f, 0.985f))
 {
     private readonly List<(string Label, string Value, bool Warn)> cells = [];
+    private const string ChecklistCell = "À faire";
     private long nextRefresh;
 
     public override bool Enabled => Cfg.InfoBarEnabled && Refresh();
@@ -45,11 +46,21 @@ public sealed class InfoBar() : HudElement("infobar", "Barre d'infos", new Vecto
         }
 
         if (Cfg.BarDurability && GameData.LowestCondition() is { } low) cells.Add(("État", $"{low:0} %", low < 30));
+        if (Cfg.BarChecklist && Cfg.ChecklistEnabled) cells.Add((ChecklistCell, checklist.Remaining.ToString(), false));
         if (Cfg.BarFps) cells.Add(("FPS", $"{ImGui.GetIO().Framerate:0}", false));
         return cells.Count > 0;
     }
 
-    protected override void DrawContent(ImDrawListPtr dl, Vector2 min, Vector2 max, bool interactive)
+    private void ChecklistButton(float left, float right, float top, float bottom)
+    {
+        var mouse = ImGui.GetMousePos();
+        if (!ImGui.IsWindowHovered() || mouse.X < left || mouse.X > right || mouse.Y < top || mouse.Y > bottom) return;
+        ImGui.SetTooltip("Ouvrir ou fermer le pense-bête");
+        if (ImGui.IsMouseClicked(ImGuiMouseButton.Left)) checklist.Toggle();
+    }
+
+    protected override void DrawContent(
+ImDrawListPtr dl, Vector2 min, Vector2 max, bool interactive)
     {
         var rounding = Math.Min(Cfg.Rounding * Theme.Scale, (max.Y - min.Y) / 2);
         dl.AddRectFilled(min, max, Theme.U32(Cfg.Background), rounding);
@@ -57,6 +68,7 @@ public sealed class InfoBar() : HudElement("infobar", "Barre d'infos", new Vecto
         var p = min + new Vector2(14, 6) * Theme.Scale;
         foreach (var (label, value, warn) in cells)
         {
+            if (interactive && label == ChecklistCell) ChecklistButton(p.X, p.X + ImGui.CalcTextSize(label).X + Space + ImGui.CalcTextSize(value).X, min.Y, max.Y);
             dl.AddText(p, Theme.U32(Theme.Muted), label);
             p.X += ImGui.CalcTextSize(label).X + Space;
             dl.AddText(p, Theme.U32(warn ? Theme.Warning : Theme.Text), value);
