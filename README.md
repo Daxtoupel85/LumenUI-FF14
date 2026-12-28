@@ -4,6 +4,10 @@ Interface modulaire pour Final Fantasy XIV, sous forme de plugin [Dalamud](https
 
 Les textes du plugin sont en anglais, comme le client du jeu visé. Version de développement. Les plugins tiers ne sont pas autorisés par Square Enix : à utiliser à tes risques.
 
+## Accès
+
+Le petit bouton en forme d'éclat, dans un coin de la mini-carte, ouvre le menu de toutes les fenêtres ; un clic droit ouvre les options. Chaque fenêtre a le même menu à côté de sa croix. Les options sont rangées en pages : une par module.
+
 ## Commandes
 
 | Commande | Effet |

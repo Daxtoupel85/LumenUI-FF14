@@ -89,15 +89,13 @@ public sealed class InventoryWindow
         foreach (var (value, label, _) in Tabs)
         {
             var active = value == tab;
-            if (active) ImGui.PushStyleColor(ImGuiCol.Button, Theme.Alpha(Theme.Cfg.Accent, 0.4f));
-            if (ImGui.Button(label) && !active)
+            if (Theme.Tab(label, active) && !active)
             {
                 tab = value;
                 Invalidate();
                 Refresh();
             }
 
-            if (active) ImGui.PopStyleColor();
             ImGui.SameLine(0, 6 * Theme.Scale);
         }
 

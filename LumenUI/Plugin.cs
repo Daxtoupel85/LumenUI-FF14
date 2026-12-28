@@ -32,6 +32,7 @@ public sealed class Plugin : IDalamudPlugin
     public FinderWindow Finder { get; } = new();
     public KeybindMode Keybinds { get; } = new();
     public InfoBar Bar { get; }
+    public MainMenu Menu { get; }
 
     public Plugin(IDalamudPluginInterface pluginInterface)
     {
@@ -44,7 +45,9 @@ public sealed class Plugin : IDalamudPlugin
         gameWindows = new GameWindows(Art);
         Checklist = new Checklist { OpenWish = Collections.Show };
         Bar = new InfoBar(Checklist);
-        hud = [new Minimap(Art), Bar];
+        Menu = new MainMenu(this, ToggleSettings, () => settings.Open);
+        Theme.OpenMenu = Menu.Toggle;
+        hud = [new Minimap(Art, Menu, ToggleSettings), Bar];
         gameWindows.Enable();
 
         Services.Commands.AddHandler(Command, new CommandInfo(OnCommand)
@@ -66,6 +69,7 @@ public sealed class Plugin : IDalamudPlugin
         Services.Interface.UiBuilder.OpenConfigUi -= ToggleSettings;
         Services.Interface.UiBuilder.OpenMainUi -= ToggleInventory;
         Services.Commands.RemoveHandler(Command);
+        Theme.OpenMenu = null;
         gameWindows.Disable();
         Art.Dispose();
         Services.Framework.RunOnFrameworkThread(() =>
@@ -85,6 +89,12 @@ public sealed class Plugin : IDalamudPlugin
 
     private void ToggleSettings() => settings.Open = !settings.Open;
     private void ToggleInventory() => Inventory.Open = !Inventory.Open;
+
+    public void ToggleEditing()
+    {
+        if (Keybinds.Active) Keybinds.Toggle();
+        Editing = !Editing;
+    }
 
     public void ToggleKeybinds()
     {
@@ -111,7 +121,7 @@ public sealed class Plugin : IDalamudPlugin
             case "todo" or "checklist": Checklist.Toggle(); break;
             case "col" or "collec" or "collection" or "collections": Collections.Open = !Collections.Open; break;
             case "bind" or "kb" or "keybind" or "keybinds": ToggleKeybinds(); break;
-            case "edit": Editing = !Editing; break;
+            case "edit": ToggleEditing(); break;
             default: ToggleSettings(); break;
         }
     }
@@ -186,6 +196,7 @@ public sealed class Plugin : IDalamudPlugin
             }
 
             Guard("Options", settings.Draw);
+            Guard("Menu", Menu.Draw);
             Guard("Move mode", settings.DrawEditBar);
         }
         finally

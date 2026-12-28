@@ -126,22 +126,14 @@ public sealed class FinderWindow
         if (ImGui.Begin("Item Finder##lumen_finder", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse))
         {
             Theme.Header("Item Finder", FormattableString.Invariant($"{entries.Count:N0} different items"), ref Open);
-            TabButton(Tab.Find, "Find");
+            if (Theme.Tab("Find", tab == Tab.Find)) tab = Tab.Find;
             ImGui.SameLine(0, 6 * s);
-            TabButton(Tab.Tidy, "Tidy up");
+            if (Theme.Tab("Tidy up", tab == Tab.Tidy)) tab = Tab.Tidy;
             if (tab == Tab.Find) DrawFind();
             else DrawTidy();
         }
 
         ImGui.End();
-    }
-
-    private void TabButton(Tab value, string label)
-    {
-        var active = value == tab;
-        if (active) ImGui.PushStyleColor(ImGuiCol.Button, Theme.Alpha(Theme.Cfg.Accent, 0.4f));
-        if (ImGui.Button(label)) tab = value;
-        if (active) ImGui.PopStyleColor();
     }
 
     private void DrawFind()
@@ -153,12 +145,7 @@ public sealed class FinderWindow
         ImGui.SameLine(0, 6 * s);
         ImGui.SetNextItemWidth(combo);
         if (ImGui.Combo("##place", ref place, PlaceLabels, PlaceLabels.Length)) Apply();
-        if (unseen.Count > 0)
-        {
-            ImGui.PushStyleColor(ImGuiCol.Text, Theme.Muted);
-            ImGui.TextWrapped($"Open once to include: {string.Join(", ", unseen)}.");
-            ImGui.PopStyleColor();
-        }
+        if (unseen.Count > 0) Theme.Hint($"Open once to include: {string.Join(", ", unseen)}.");
 
         if (ImGui.BeginChild("##results", Vector2.Zero))
         {
@@ -251,9 +238,7 @@ public sealed class FinderWindow
             {
                 var (title, hint, lines) = tidy[g];
                 Theme.Section(title, lines.Count.ToString());
-                ImGui.PushStyleColor(ImGuiCol.Text, Theme.Muted);
-                ImGui.TextWrapped(hint);
-                ImGui.PopStyleColor();
+                Theme.Hint(hint);
                 foreach (var line in lines)
                 {
                     Row($"##t{g}_{line.Item.Id}", line.Item, line.Text, line.Detail);

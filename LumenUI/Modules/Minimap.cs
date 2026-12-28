@@ -10,7 +10,7 @@ using LuminaMarker = Lumina.Excel.Sheets.MapMarker;
 
 namespace LumenUI.Modules;
 
-public sealed class Minimap(GameArt art) : HudElement("minimap", "Minimap", new Vector2(0.92f, 0.16f))
+public sealed class Minimap(GameArt art, MainMenu menu, Action openOptions) : HudElement("minimap", "Minimap", new Vector2(0.92f, 0.16f))
 {
     private const float TextureSize = 2048f;
 
@@ -51,6 +51,52 @@ public sealed class Minimap(GameArt art) : HudElement("minimap", "Minimap", new 
     }
 
     protected override void DrawContent(ImDrawListPtr dl, Vector2 min, Vector2 max, bool interactive)
+    {
+        if (!Cfg.MinimapButton)
+        {
+            DrawMap(dl, min, max, interactive);
+            return;
+        }
+
+        // Le bouton est posé avant la carte pour recevoir le clic, et dessiné après elle.
+        var s = Theme.Scale;
+        var side = new Vector2(MathF.Round(24 * s));
+        var corner = Cfg.MinimapButtonCorner;
+        var a = new Vector2(corner is Corner.TopLeft or Corner.BottomLeft ? min.X : max.X - side.X, corner is Corner.TopLeft or Corner.TopRight ? min.Y : max.Y - side.Y);
+        var hovered = false;
+        if (interactive)
+        {
+            ImGui.SetCursorScreenPos(a);
+            if (ImGui.InvisibleButton("##lumen", side)) menu.Toggle(a + new Vector2(0, side.Y + 4 * s));
+            hovered = ImGui.IsItemHovered();
+            if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) openOptions();
+        }
+
+        DrawMap(dl, min, max, interactive);
+        DrawButton(dl, a, a + side, hovered);
+        if (hovered) ImGui.SetTooltip("LumenUI\nLeft-click: menu\nRight-click: options");
+    }
+
+    /// <summary>Petit éclat de lumière sur une case plate, aux couleurs du thème.</summary>
+    private static void DrawButton(ImDrawListPtr dl, Vector2 min, Vector2 max, bool hovered)
+    {
+        dl.AddRectFilled(min, max, Theme.U32(Theme.Alpha(hovered ? Theme.Lighten(Theme.Panel, 0.08f) : Cfg.Background, 0.95f)));
+        dl.AddRect(min, max, Theme.U32(Theme.Alpha(Cfg.Accent, 0.85f)), 0, ImDrawFlags.None, 1.5f);
+        var center = (min + max) / 2;
+        var arm = (max.X - min.X) * 0.33f;
+        Star(arm * 1.35f, 0.42f, Theme.Alpha(Cfg.Accent, hovered ? 0.45f : 0.28f));
+        Star(arm, 0.26f, hovered ? Theme.Text : Cfg.Accent);
+
+        void Star(float radius, float waist, Vector4 color)
+        {
+            var c = Theme.U32(color);
+            var thin = radius * waist;
+            dl.AddQuadFilled(center - new Vector2(0, radius), center + new Vector2(thin, 0), center + new Vector2(0, radius), center - new Vector2(thin, 0), c);
+            dl.AddQuadFilled(center - new Vector2(radius, 0), center - new Vector2(0, thin), center + new Vector2(radius, 0), center + new Vector2(0, thin), c);
+        }
+    }
+
+    private void DrawMap(ImDrawListPtr dl, Vector2 min, Vector2 max, bool interactive)
     {
         var s = Theme.Scale;
         var size = max.X - min.X;

@@ -18,6 +18,7 @@ Plugin Dalamud (API 15, .NET 10, C#) pour FF14 : suite d'interface modulaire à 
 - `LumenUI/Core/LateServices.cs` : services demandés après la connexion. Ne jamais les mettre dans `Services` : ils attendent l'affichage du jeu et bloqueraient son lancement.
 - `LumenUI/Core/Collectibles.cs`, `LumenUI/Core/ItemSources.cs` : collections et provenance des objets, lues dans les tables du jeu par petits morceaux
 - `LumenUI/Core/Storage.cs` : où est chaque objet ; sacoche et servants retenus à l'ouverture. `LumenUI/Core/Wishes.cs` : liste d'envies
+- `LumenUI/Modules/MainMenu.cs` : liste unique des fenêtres et des modes, reprise par le menu et par les options. Une nouvelle fenêtre s'y ajoute, avec sa page dans `SettingsWindow`
 - `LumenUI/Modules/KeybindMode.cs` : raccourcis au survol. Seul endroit qui change un réglage du jeu pour de bon, à la demande du joueur
 - `LumenUI/Modules/` : un fichier par module, chacun désactivable dans `Config`
 - `LumenUI/Core/Canvas.cs`, `LumenUI/Core/Artwork.cs` : dessin des icônes et boutons, sans dépendance à Dalamud. Augmenter `ArtVersion` dans `GameArt` à chaque changement de dessin.

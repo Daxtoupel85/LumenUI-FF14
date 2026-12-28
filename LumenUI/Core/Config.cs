@@ -7,6 +7,7 @@ namespace LumenUI.Core;
 
 public enum GroupMode { Simple, Detailed, Bags, None }
 public enum ActiveFrameMode { Theme, Custom, None }
+public enum Corner { TopLeft, TopRight, BottomLeft, BottomRight }
 public enum SortMode { Category, Name, ItemLevel, Rarity, Quantity }
 
 [Serializable]
@@ -46,6 +47,8 @@ public sealed class Config : IPluginConfiguration
     public bool MinimapQuestIcons = true;
     public bool MinimapParty = true;
     public float MinimapOpacity = 1f;
+    public bool MinimapButton = true;
+    public Corner MinimapButtonCorner = Corner.TopRight;
 
     // Fenêtres du jeu
     public bool GameWindowsMove = true;

@@ -11,6 +11,8 @@ namespace LumenUI.Core;
 public static class Theme
 {
     public static Config Cfg = null!;
+    /// <summary>Ouvre le menu de LumenUI à cet endroit ; posé par Plugin.</summary>
+    public static Action<Vector2>? OpenMenu;
 
     public static readonly Vector4 Text = new(0.92f, 0.94f, 0.97f, 1f);
     public static readonly Vector4 Muted = new(0.58f, 0.63f, 0.71f, 1f);
@@ -83,7 +85,7 @@ public static class Theme
         ImGui.PopStyleColor(Colors);
     }
 
-    /// <summary>Titre de fenêtre maison, avec bouton de fermeture.</summary>
+    /// <summary>Titre de fenêtre maison, avec les boutons du menu et de fermeture.</summary>
     public static void Header(string title, string? detail, ref bool open)
     {
         var s = Scale;
@@ -100,7 +102,15 @@ public static class Theme
             ImGui.TextColored(Muted, detail);
         }
 
-        ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - h);
+        var gap = 4 * s;
+        ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - (OpenMenu == null ? h : 2 * h + gap));
+        if (OpenMenu != null)
+        {
+            var at = ImGui.GetCursorScreenPos() + new Vector2(0, h + gap);
+            if (IconButton("##menu", FontAwesomeIcon.Bars, "LumenUI menu")) OpenMenu(at);
+            ImGui.SameLine(0, gap);
+        }
+
         if (IconButton("##close", FontAwesomeIcon.Times, "Close")) open = false;
         ImGui.Dummy(new Vector2(0, 2 * s));
     }
@@ -111,13 +121,62 @@ public static class Theme
         var pos = ImGui.GetCursorScreenPos();
         var clicked = ImGui.Button(id, size);
         var hovered = ImGui.IsItemHovered();
-        ImGui.PushFont(UiBuilder.IconFont);
-        var text = icon.ToIconString();
-        var ts = ImGui.CalcTextSize(text);
-        ImGui.GetWindowDrawList().AddText(pos + (size - ts) / 2, U32(hovered ? Text : Muted), text);
-        ImGui.PopFont();
+        Glyph(icon, pos + size / 2, hovered ? Text : Muted);
         if (hovered) ImGui.SetTooltip(tooltip);
         return clicked;
+    }
+
+    private static void Glyph(FontAwesomeIcon icon, Vector2 center, Vector4 color)
+    {
+        ImGui.PushFont(UiBuilder.IconFont);
+        var text = icon.ToIconString();
+        ImGui.GetWindowDrawList().AddText(center - ImGui.CalcTextSize(text) / 2, U32(color), text);
+        ImGui.PopFont();
+    }
+
+    /// <summary>Ligne de menu : icône, nom et précision à droite. Active : la page ou la fenêtre est ouverte.</summary>
+    public static bool NavItem(string label, FontAwesomeIcon icon, bool active, string? detail = null, bool dim = false, float width = 0)
+    {
+        var s = Scale;
+        var min = ImGui.GetCursorScreenPos();
+        var size = new Vector2(Math.Max(1, width > 0 ? width : ImGui.GetContentRegionAvail().X), ImGui.GetTextLineHeight() + 11 * s);
+        var clicked = ImGui.InvisibleButton($"##nav_{label}", size);
+        var hovered = ImGui.IsItemHovered();
+        var max = min + size;
+        var dl = ImGui.GetWindowDrawList();
+        if (active || hovered) dl.AddRectFilled(min, max, U32(Alpha(Cfg.Accent, active ? 0.22f : 0.12f)));
+        if (active) dl.AddRectFilled(min, new Vector2(min.X + 3 * s, max.Y), U32(Cfg.Accent));
+        var middle = (min.Y + max.Y) / 2;
+        var top = middle - ImGui.GetTextLineHeight() / 2;
+        Glyph(icon, new Vector2(min.X + 19 * s, middle), active ? Cfg.Accent : dim ? Alpha(Muted, 0.5f) : Muted);
+        dl.AddText(new Vector2(min.X + 36 * s, top), U32(dim ? Alpha(Muted, 0.6f) : Text), label);
+        if (detail != null) dl.AddText(new Vector2(max.X - ImGui.CalcTextSize(detail).X - 8 * s, top), U32(Alpha(Muted, 0.7f)), detail);
+        return clicked;
+    }
+
+    /// <summary>Bouton d'onglet, en couleur quand il est choisi.</summary>
+    public static bool Tab(string label, bool active)
+    {
+        if (active) ImGui.PushStyleColor(ImGuiCol.Button, Alpha(Cfg.Accent, 0.4f));
+        var clicked = ImGui.Button(label);
+        if (active) ImGui.PopStyleColor();
+        return clicked;
+    }
+
+    public static void Line(float width)
+    {
+        ImGui.Dummy(new Vector2(0, 2 * Scale));
+        var p = ImGui.GetCursorScreenPos();
+        ImGui.GetWindowDrawList().AddLine(p, p + new Vector2(width, 0), U32(Border));
+        ImGui.Dummy(new Vector2(0, 3 * Scale));
+    }
+
+    /// <summary>Texte d'explication, atténué et replié à la largeur disponible.</summary>
+    public static void Hint(string text)
+    {
+        ImGui.PushStyleColor(ImGuiCol.Text, Muted);
+        ImGui.TextWrapped(text);
+        ImGui.PopStyleColor();
     }
 
     public static void Section(string label, string? detail = null)
