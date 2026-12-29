@@ -16,7 +16,7 @@ Le petit bouton en forme d'éclat, dans un coin de la mini-carte, ouvre le menu 
 | `/lumen inv` | Inventaire |
 | `/lumen char` | Fiche personnage |
 | `/lumen todo` | Pense-bête : roulettes, tribus, livraisons, servants et alertes |
-| `/lumen col` | Collections : ce qui manque, où l'obtenir, et essayage des tenues et des pièces |
+| `/lumen col` | Collections : ce qui manque, où l'obtenir, essayage des tenues et des pièces, équipement et armes filtrés par job |
 | `/lumen find` | Chercher un objet partout : sacs, arsenal, sacoche, commode, armoire et servants (`/lumen find potion` cherche tout de suite), et le grand ménage |
 | `/lumen bind` | Raccourcis au survol : souris sur une case de la barre d'action, puis la touche ; Échap l'enlève |
 | `/lumen edit` | Déplacer les éléments et les fenêtres du jeu (Maj coupe l'aimantation, clic droit rend sa place à une fenêtre du jeu) |

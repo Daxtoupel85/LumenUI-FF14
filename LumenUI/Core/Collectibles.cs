@@ -23,6 +23,7 @@ public sealed class Collectible(CollectionKind kind, uint id, string name, uint 
     public List<uint> Items { get; } = [];
     public uint[] Pieces { get; init; } = [];
     public PieceSlot Slot { get; init; } // pièce seule
+    public uint JobCategory { get; init; } // pièce seule : qui peut la porter
     public List<Source> Direct { get; } = [];
     public bool Owned { get; set; }
     public int OwnedPieces { get; set; }
@@ -143,7 +144,7 @@ public sealed class Collectibles
 
             // Les pièces qui ne font partie d'aucune tenue.
             if (SlotOf(item.EquipSlotCategory.RowId) is { } slot && item.Icon != 0 && !inSets.Contains(item.RowId) && !item.Name.IsEmpty)
-                Add(new Collectible(CollectionKind.Piece, item.RowId, item.Name.ExtractText(), item.Icon, null) { Pieces = [item.RowId], Slot = slot });
+                Add(new Collectible(CollectionKind.Piece, item.RowId, item.Name.ExtractText(), item.Icon, null) { Pieces = [item.RowId], Slot = slot, JobCategory = item.ClassJobCategory.RowId });
 
             yield return true;
         }

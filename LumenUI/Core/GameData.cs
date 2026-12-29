@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Dalamud.Game.Inventory;
 using FFXIVClientStructs.FFXIV.Client.Game;
+using Lumina.Excel.Sheets;
 
 namespace LumenUI.Core;
 
@@ -52,6 +55,22 @@ public static class GameData
                 count++;
         return count;
     }
+
+    /// <summary>Jobs, artisans et récolteurs, sans les classes de départ, dans l'ordre des menus du jeu.</summary>
+    public static (uint Id, string Name)[] Jobs() => Services.Data.GetExcelSheet<ClassJob>()
+        .Where(j => (j.JobIndex > 0 || j.DohDolJobIndex >= 0) && !j.NameEnglish.IsEmpty)
+        .OrderBy(j => j.UIPriority)
+        .Select(j => (j.RowId, j.NameEnglish.ExtractText()))
+        .ToArray();
+
+    /// <summary>
+    /// Catégories d'équipement qu'un job peut porter. Les colonnes de cette table suivent les numéros des jobs
+    /// à partir de l'octet 4 : un nouveau job marche sans attendre que Lumina lui donne un nom.
+    /// </summary>
+    public static HashSet<uint> CategoriesOf(uint job) => Services.Data.GetExcelSheet<ClassJobCategory>()
+        .Where(c => c.ExcelPage.ReadBool(c.RowOffset + 4 + job))
+        .Select(c => c.RowId)
+        .ToHashSet();
 
     public static string EorzeaTime()
     {

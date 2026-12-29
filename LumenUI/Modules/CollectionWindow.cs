@@ -42,6 +42,10 @@ public sealed class CollectionWindow
     private CollectionKind kind = CollectionKind.Outfit;
     private Filter filter = Filter.All;
     private int slot; // 0 : tous
+    private int job; // 0 : tous
+    private (uint Id, string Name)[] jobs = [];
+    private string[] jobLabels = [];
+    private HashSet<uint> jobCategories = []; // ce que le job choisi peut porter
     private string search = "";
     private Collectible? selected;
     private uint selectedPiece;
@@ -67,7 +71,7 @@ public sealed class CollectionWindow
     /// <summary>Ouvre la fenêtre sur une envie.</summary>
     public void Show(Wish wish)
     {
-        (Open, kind, filter, slot, search, selected) = (true, wish.Kind, Filter.All, 0, "", null);
+        (Open, kind, filter, slot, job, search, selected) = (true, wish.Kind, Filter.All, 0, 0, "", null);
         wanted = (wish.Kind, wish.Id);
         nextOwned = 0;
     }
@@ -121,6 +125,7 @@ public sealed class CollectionWindow
                 _ => true,
             })
             .Where(c => kind != CollectionKind.Piece || slot == 0 || (int)c.Slot == slot - 1)
+            .Where(c => kind != CollectionKind.Piece || job == 0 || jobCategories.Contains(c.JobCategory))
             .Where(c => query.Length == 0 || InventoryWindow.Contains(c.Name, query))
             .ToList();
     }
@@ -196,6 +201,20 @@ public sealed class CollectionWindow
 
         if (kind == CollectionKind.Piece)
         {
+            if (jobs.Length == 0)
+            {
+                jobs = GameData.Jobs();
+                jobLabels = [.. jobs.Select(j => j.Name).Prepend("All jobs")];
+            }
+
+            ImGui.SetNextItemWidth((ImGui.GetContentRegionAvail().X - 6 * s) / 2);
+            if (ImGui.Combo("##job", ref job, jobLabels, jobLabels.Length))
+            {
+                jobCategories = job == 0 ? [] : GameData.CategoriesOf(jobs[job - 1].Id);
+                Apply();
+            }
+
+            ImGui.SameLine(0, 6 * s);
             ImGui.SetNextItemWidth(-1);
             if (ImGui.Combo("##slot", ref slot, SlotLabels, SlotLabels.Length)) Apply();
         }
