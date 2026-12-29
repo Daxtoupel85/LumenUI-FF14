@@ -49,6 +49,7 @@ public sealed class Config : IPluginConfiguration
     public float MinimapOpacity = 1f;
     public bool MinimapButton = true;
     public Corner MinimapButtonCorner = Corner.TopRight;
+    public bool MinimapCollapsed; // repliée en une fine barre par son bouton
 
     // Fenêtres du jeu
     public bool GameWindowsMove = true;

@@ -23,6 +23,9 @@ public abstract class HudElement(string id, string label, Vector2 defaultPositio
     public Vector2 Max { get; private set; }
     public abstract bool Enabled { get; }
     protected abstract Vector2 Size { get; }
+
+    /// <summary>Partie réellement affichée hors du mode édition, pour un élément qui se replie sans changer de place.</summary>
+    protected virtual (Vector2 Min, Vector2 Max) Shown(Vector2 min, Vector2 max) => (min, max);
     protected static Config Cfg => Theme.Cfg;
 
     protected abstract void DrawContent(ImDrawListPtr dl, Vector2 min, Vector2 max, bool interactive);
@@ -42,10 +45,10 @@ public abstract class HudElement(string id, string label, Vector2 defaultPositio
 
         min = Vector2.Clamp(min, vp.Pos, Vector2.Max(vp.Pos, vp.Pos + vp.Size - size));
         min = new Vector2(MathF.Round(min.X), MathF.Round(min.Y));
-        (Min, Max) = (min, min + size);
+        (Min, Max) = editing ? (min, min + size) : Shown(min, min + size);
 
-        ImGui.SetNextWindowPos(min);
-        ImGui.SetNextWindowSize(size);
+        ImGui.SetNextWindowPos(Min);
+        ImGui.SetNextWindowSize(Max - Min);
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
         ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, 0f);
         ImGui.PushStyleVar(ImGuiStyleVar.WindowMinSize, Vector2.One);

@@ -6,7 +6,7 @@ Les textes du plugin sont en anglais, comme le client du jeu visé. Version de d
 
 ## Accès
 
-Le petit bouton en forme d'éclat, dans un coin de la mini-carte, ouvre le menu de toutes les fenêtres ; un clic droit ouvre les options. Chaque fenêtre a le même menu à côté de sa croix. Les options sont rangées en pages : une par module.
+Le petit bouton en forme d'éclat, dans un coin de la mini-carte, ouvre le menu de toutes les fenêtres ; un clic droit ouvre les options. Le « - » du coin opposé replie la carte en une fine barre avec les coordonnées, le « + » la rouvre. Chaque fenêtre a le même menu à côté de sa croix. Les options sont rangées en pages : une par module.
 
 ## Commandes
 

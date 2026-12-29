@@ -23,6 +23,16 @@ public sealed class Minimap(GameArt art, MainMenu menu, Action openOptions) : Hu
 
     public override bool Enabled => Cfg.MinimapEnabled;
     protected override Vector2 Size => new(Cfg.MinimapSize * Theme.Scale);
+    private static float ButtonSize => MathF.Round(24 * Theme.Scale);
+    private static bool ButtonsLeft => Cfg.MinimapButtonCorner is Corner.TopLeft or Corner.BottomLeft;
+    private static bool ButtonsTop => Cfg.MinimapButtonCorner is Corner.TopLeft or Corner.TopRight;
+
+    /// <summary>Repliée, la carte garde le bord où sont ses boutons : ils restent sous la souris.</summary>
+    protected override (Vector2 Min, Vector2 Max) Shown(Vector2 min, Vector2 max)
+    {
+        if (!Cfg.MinimapCollapsed) return (min, max);
+        return ButtonsTop ? (min, new Vector2(max.X, min.Y + ButtonSize)) : (new Vector2(min.X, max.Y - ButtonSize), max);
+    }
 
     /// <summary>Position du monde (x, z) vers pixel de la texture de carte.</summary>
     internal static Vector2 WorldToPixel(Vector2 world, Vector2 offset, float scale) => (world + offset) * scale + new Vector2(TextureSize / 2);
@@ -52,37 +62,84 @@ public sealed class Minimap(GameArt art, MainMenu menu, Action openOptions) : Hu
 
     protected override void DrawContent(ImDrawListPtr dl, Vector2 min, Vector2 max, bool interactive)
     {
-        if (!Cfg.MinimapButton)
-        {
-            DrawMap(dl, min, max, interactive);
-            return;
-        }
+        // En mode édition la carte est toujours dépliée, pour la placer à sa vraie taille.
+        var collapsed = Cfg.MinimapCollapsed && interactive;
+        var side = new Vector2(ButtonSize);
+        var y = ButtonsTop ? min.Y : max.Y - side.Y;
+        var (left, right) = (new Vector2(min.X, y), new Vector2(max.X - side.X, y));
+        var (menuAt, foldAt) = ButtonsLeft ? (left, right) : (right, left);
 
-        // Le bouton est posé avant la carte pour recevoir le clic, et dessiné après elle.
-        var s = Theme.Scale;
-        var side = new Vector2(MathF.Round(24 * s));
-        var corner = Cfg.MinimapButtonCorner;
-        var a = new Vector2(corner is Corner.TopLeft or Corner.BottomLeft ? min.X : max.X - side.X, corner is Corner.TopLeft or Corner.TopRight ? min.Y : max.Y - side.Y);
-        var (hovered, clicked) = (false, false);
-        if (interactive)
-        {
-            ImGui.SetCursorScreenPos(a);
-            clicked = ImGui.InvisibleButton("##lumen", side);
-            hovered = ImGui.IsItemHovered();
-            if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) openOptions();
-        }
+        // Les boutons sont posés avant la carte pour recevoir le clic, et dessinés après elle.
+        var (menuHovered, menuClicked) = Cfg.MinimapButton && interactive ? Button("##lumen", menuAt, side) : (false, false);
+        if (menuHovered && ImGui.IsMouseClicked(ImGuiMouseButton.Right)) openOptions();
+        var (foldHovered, foldClicked) = interactive ? Button("##fold", foldAt, side) : (false, false);
 
-        DrawMap(dl, min, max, interactive);
-        DrawButton(dl, a, a + side, hovered);
-        if (clicked) menu.ToggleBeside(min, max);
-        if (hovered) ImGui.SetTooltip("LumenUI\nLeft-click: menu\nRight-click: options");
+        if (collapsed) DrawBar(dl, min, max);
+        else DrawMap(dl, min, max, interactive);
+
+        if (Cfg.MinimapButton) DrawMenuButton(dl, menuAt, menuAt + side, menuHovered);
+        DrawFoldButton(dl, foldAt, foldAt + side, foldHovered, collapsed);
+        if (menuClicked) menu.ToggleBeside(min, max);
+        if (menuHovered) ImGui.SetTooltip("LumenUI\nLeft-click: menu\nRight-click: options");
+        if (foldHovered) ImGui.SetTooltip(collapsed ? "Show the minimap" : "Minimize the minimap");
+        if (!foldClicked) return;
+        Cfg.MinimapCollapsed = !Cfg.MinimapCollapsed;
+        Cfg.Save();
     }
 
-    /// <summary>Petit éclat de lumière sur une case plate, aux couleurs du thème.</summary>
-    private static void DrawButton(ImDrawListPtr dl, Vector2 min, Vector2 max, bool hovered)
+    private static (bool Hovered, bool Clicked) Button(string id, Vector2 at, Vector2 side)
+    {
+        ImGui.SetCursorScreenPos(at);
+        var clicked = ImGui.InvisibleButton(id, side);
+        return (ImGui.IsItemHovered(), clicked);
+    }
+
+    private static void DrawPlate(ImDrawListPtr dl, Vector2 min, Vector2 max, bool hovered)
     {
         dl.AddRectFilled(min, max, Theme.U32(Theme.Alpha(hovered ? Theme.Lighten(Theme.Panel, 0.08f) : Cfg.Background, 0.95f)));
         dl.AddRect(min, max, Theme.U32(Theme.Alpha(Cfg.Accent, 0.85f)), 0, ImDrawFlags.None, 1.5f);
+    }
+
+    /// <summary>Un moins pour replier la carte, un plus pour la rouvrir.</summary>
+    private static void DrawFoldButton(ImDrawListPtr dl, Vector2 min, Vector2 max, bool hovered, bool collapsed)
+    {
+        DrawPlate(dl, min, max, hovered);
+        var center = (min + max) / 2;
+        var arm = MathF.Round((max.X - min.X) * 0.22f);
+        var thick = Math.Max(1f, MathF.Round(Theme.Scale));
+        var color = Theme.U32(hovered ? Theme.Text : Cfg.Accent);
+        dl.AddRectFilled(center - new Vector2(arm, thick), center + new Vector2(arm, thick), color);
+        if (collapsed) dl.AddRectFilled(center - new Vector2(thick, arm), center + new Vector2(thick, arm), color);
+    }
+
+    /// <summary>Carte repliée : une barre avec les coordonnées. Un clic ouvre la grande carte, comme sur la mini-carte.</summary>
+    private void DrawBar(ImDrawListPtr dl, Vector2 min, Vector2 max)
+    {
+        dl.AddRectFilled(min, max, Theme.U32(Theme.Alpha(Cfg.Background, Cfg.Background.W * Cfg.MinimapOpacity)));
+        Border(dl, min, max, 0);
+        var id = Services.Client.MapId;
+        if (id != mapId) LoadMap(id);
+        if (Services.Objects.LocalPlayer is { } player && texturePath.Length > 0)
+        {
+            var text = CoordText(WorldToPixel(new Vector2(player.Position.X, player.Position.Z), mapOffset, mapScale));
+            Theme.ShadowText(dl, (min + max - ImGui.CalcTextSize(text)) / 2, Theme.Text, text);
+        }
+
+        ImGui.SetCursorScreenPos(min);
+        if (ImGui.InvisibleButton("##map", max - min)) OpenFullMap();
+        if (ImGui.IsItemHovered() && placeName.Length > 0) ImGui.SetTooltip(placeName);
+    }
+
+    private string CoordText(Vector2 pixel)
+    {
+        var coord = PixelToCoord(pixel, mapScale);
+        return FormattableString.Invariant($"{coord.X:0.0}  {coord.Y:0.0}");
+    }
+
+    /// <summary>Petit éclat de lumière sur une case plate, aux couleurs du thème.</summary>
+    private static void DrawMenuButton(ImDrawListPtr dl, Vector2 min, Vector2 max, bool hovered)
+    {
+        DrawPlate(dl, min, max, hovered);
         var center = (min + max) / 2;
         var arm = (max.X - min.X) * 0.33f;
         Star(arm * 1.35f, 0.42f, Theme.Alpha(Cfg.Accent, hovered ? 0.45f : 0.28f));
@@ -171,8 +228,7 @@ public sealed class Minimap(GameArt art, MainMenu menu, Action openOptions) : Hu
         DrawPlayer(dl, ToScreen(playerPixel), player.Rotation, s);
         Border(dl, min, max, rounding);
 
-        var coord = PixelToCoord(playerPixel, mapScale);
-        var text = FormattableString.Invariant($"{coord.X:0.0}  {coord.Y:0.0}");
+        var text = CoordText(playerPixel);
         var ts = ImGui.CalcTextSize(text);
         Theme.ShadowText(dl, new Vector2(middle.X - ts.X / 2, max.Y - ts.Y - 7 * s), Theme.Text, text);
         if (placeName.Length > 0)

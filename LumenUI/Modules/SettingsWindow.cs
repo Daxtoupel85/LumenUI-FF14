@@ -275,6 +275,7 @@ public sealed class SettingsWindow(Plugin plugin)
     {
         var cfg = Theme.Cfg;
         Check("Hide the game minimap", ref cfg.MinimapHideNative);
+        Check("Minimize to a thin bar", ref cfg.MinimapCollapsed);
         Slider("Size", ref cfg.MinimapSize, 140, 450, "%.0f");
         Slider("Zoom", ref cfg.MinimapZoom, 0.4f, 6, "%.1f");
         Slider("Opacity", ref cfg.MinimapOpacity, 0.2f, 1, "%.2f");
