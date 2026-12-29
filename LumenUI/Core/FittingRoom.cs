@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
@@ -13,29 +12,19 @@ namespace LumenUI.Core;
 /// </summary>
 public static class FittingRoom
 {
-    private const int Step = 120; // entre deux pièces, en ms
-    private const int OpeningLimit = 4000;
-
-    private static readonly Queue<uint> Pending = new();
-    private static long next, giveUp;
-    private static bool opening;
+    private static uint[] pending = [];
     private static float current; // agrandissement posé sur la cabine ouverte (0 : fermée)
 
     /// <summary>Taille de l'écran, notée pendant le dessin.</summary>
     public static Vector2 Screen { get; set; }
 
-    public static void Try(IEnumerable<uint> items)
-    {
-        Pending.Clear();
-        foreach (var item in items) Pending.Enqueue(item);
-        opening = false;
-        next = 0;
-    }
+    /// <summary>Montre ces pièces, et seulement elles, par-dessus la tenue portée.</summary>
+    public static void Try(params uint[] items) => pending = items;
 
     public static void Update()
     {
         Resize();
-        TryNext();
+        TryPending();
     }
 
     private static unsafe AtkUnitBase* Window()
@@ -87,7 +76,7 @@ public static class FittingRoom
     /// <summary>Rend à la cabine ouverte sa taille d'origine. À appeler dans le fil du jeu.</summary>
     public static unsafe void Restore()
     {
-        Pending.Clear();
+        pending = [];
         var cfg = Theme.Cfg;
         var addon = Window();
         if (addon != null && cfg.FittingRoomBase > 0 && MathF.Abs(addon->GetScale() - cfg.FittingRoomApplied) <= 0.01f)
@@ -95,31 +84,23 @@ public static class FittingRoom
         current = 0;
     }
 
-    private static unsafe void TryNext()
+    /// <summary>
+    /// Le jeu vide la cabine à chaque nouvelle pièce, sauf si son option « Save/Delete Outfit » est active. Elle est
+    /// donc coupée pour la première pièce, qui efface l'essai précédent, puis activée pour que les autres s'ajoutent.
+    /// </summary>
+    private static unsafe void TryPending()
     {
-        if (Pending.Count == 0) return;
-        var now = Environment.TickCount64;
-        if (now < next) return;
+        if (pending.Length == 0) return;
+        var items = pending;
+        pending = [];
         var agent = AgentTryon.Instance();
-        if (agent == null || (opening && now > giveUp))
+        if (agent == null) return;
+        agent->SaveDeleteOutfit = false;
+        foreach (var item in items)
         {
-            Pending.Clear();
-            return;
+            // Ouvre aussi la cabine si elle est fermée.
+            AgentTryon.TryOn(0, item, 0, 0, 0, false);
+            if (items.Length > 1) agent->SaveDeleteOutfit = true;
         }
-
-        // La première pièce ouvre la cabine ; les autres attendent qu'elle soit prête.
-        if (opening && !agent->IsAddonReady()) return;
-        if (!agent->IsAddonReady())
-        {
-            opening = true;
-            giveUp = now + OpeningLimit;
-        }
-        else
-        {
-            opening = false;
-        }
-
-        AgentTryon.TryOn(0, Pending.Dequeue(), 0, 0, 0, false);
-        next = now + Step;
     }
 }

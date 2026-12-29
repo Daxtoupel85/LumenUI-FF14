@@ -306,14 +306,16 @@ public sealed class CollectionWindow
                 ImGui.PopStyleColor();
             }
 
-            if (ImGui.Button("Try on")) FittingRoom.Try(c.Pieces);
+            if (ImGui.Button("Try this piece")) FittingRoom.Try(c.Pieces);
             ImGui.Dummy(new Vector2(0, 4 * s));
         }
         else if (c.Pieces.Length > 0)
         {
-            if (ImGui.Button("Try on outfit")) FittingRoom.Try(c.Pieces);
+            if (ImGui.Button("Try outfit")) FittingRoom.Try(c.Pieces);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("The whole outfit");
             ImGui.SameLine(0, 6 * s);
-            if (ImGui.Button("This piece") && selectedPiece != 0) FittingRoom.Try([selectedPiece]);
+            if (ImGui.Button("Try this piece") && selectedPiece != 0) FittingRoom.Try(selectedPiece);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Only the piece selected below");
             ImGui.Dummy(new Vector2(0, 2 * s));
             foreach (var piece in c.Pieces) DrawPiece(piece);
             ImGui.Dummy(new Vector2(0, 4 * s));
