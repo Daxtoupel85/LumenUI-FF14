@@ -24,7 +24,7 @@ namespace LumenUI.Modules;
 public sealed class GameArt : IDisposable
 {
     // À augmenter quand les dessins changent, pour refaire les images déjà enregistrées.
-    private const int ArtVersion = 4;
+    private const int ArtVersion = 5;
     private const int JobCount = 43;
     private const string Tag = "LumenUI";
     private const int Priority = 1000;
@@ -274,7 +274,8 @@ public sealed class GameArt : IDisposable
             var icon = name.StartsWith("ui_icon_", StringComparison.Ordinal);
             var frame = IsFrame(name);
             // Hors démarrage, les fenêtres mélangeraient anciens et nouveaux fonds : on garde la teinte jusqu'à la relance.
-            if (frame ? !(early && Cfg.GameWindowsSkin) : icon ? !Cfg.JobIconsReplace : !Cfg.ButtonsReplace) continue;
+            var chat = name.StartsWith("ui_uld_chatlog", StringComparison.Ordinal);
+            if (frame ? !(early && Cfg.GameWindowsSkin) : icon ? !Cfg.JobIconsReplace : chat ? !Cfg.ChatReplace : !Cfg.ButtonsReplace) continue;
             // ui_icon_062000_062001_hr1.tex : seuls les séparateurs de dossier redeviennent des « / ».
             var path = icon ? $"ui/icon/{name[8..14]}/{name[15..]}" : $"ui/uld/{name[7..]}";
             result[path] = file;
@@ -285,7 +286,7 @@ public sealed class GameArt : IDisposable
 
     private static bool IsFrame(string file) => Array.Exists(Artwork.Frames, f => file.StartsWith($"ui_uld_{f}_", StringComparison.Ordinal));
 
-    private string CurrentKey() => $"{folder}|{Cfg.JobIconsReplace}|{Cfg.ButtonsReplace}|{Cfg.GameWindowsSkin}";
+    private string CurrentKey() => $"{folder}|{Cfg.JobIconsReplace}|{Cfg.ButtonsReplace}|{Cfg.ChatReplace}|{Cfg.GameWindowsSkin}";
 
     /// <summary>
     /// Demande à Penumbra s'il utilise vraiment nos images. Au démarrage, ses collections ne sont pas encore prêtes :
@@ -322,7 +323,7 @@ public sealed class GameArt : IDisposable
         var key = CurrentKey();
         if (registered && registeredKey == key) return;
         Unregister();
-        if (!Cfg.JobIconsReplace && !Cfg.ButtonsReplace && !(early && Cfg.GameWindowsSkin))
+        if (!Cfg.JobIconsReplace && !Cfg.ButtonsReplace && !Cfg.ChatReplace && !(early && Cfg.GameWindowsSkin))
         {
             Status = "Disabled";
             return;

@@ -336,6 +336,7 @@ public sealed class SettingsWindow(Plugin plugin)
         ImGui.TextColored(Theme.Muted, $"Status: {plugin.Art.Status}");
         Check("Replace job icons", ref cfg.JobIconsReplace);
         Check("Replace buttons and the main menu", ref cfg.ButtonsReplace);
+        Check("Restyle the chat", ref cfg.ChatReplace);
         Space();
         Theme.Section("Role colors");
         RoleColor("Tank", ref cfg.RoleTank);

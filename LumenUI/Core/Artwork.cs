@@ -73,7 +73,7 @@ public static class Artwork
         "togglebutton", "charactergearset", "circlebuttons", "radiobuttonc", "radiobuttond", "listitemb",
         "togglebuttonswitchicon", "textinputa", "windowa_line",
         "lista", "listb", "listitema", "scrollbara", "scrollbarb", "windowb", "bgparts", "inventory",
-        "armouryboard", "journal", "dragtargeta", "icona_frame",
+        "armouryboard", "journal", "dragtargeta", "icona_frame", "chatlog",
     };
 
     // Boutons ronds : gauche, haut, droite, bas. Les deux derniers sont l'état actif.
@@ -325,6 +325,9 @@ public static class Artwork
             case "icona_frame 852x288":
                 IconFrames(c, source, p);
                 break;
+            case "chatlog 312x224":
+                Chat(c, source, p);
+                break;
             case "windowa_line 64x8":
                 c.Fill(2, 3, 62, 5, p.Line);
                 break;
@@ -372,6 +375,67 @@ public static class Artwork
                 c.Blend(x0 + x, y0 + y, p.Text, (green - 65f) / 85f);
             }
         }
+    }
+
+    /// <summary>
+    /// Tout le chat du jeu : fond, onglets, champ de saisie et liste des canaux. La transparence du fond reste celle
+    /// que le joueur a réglée dans le jeu ; il est donc dessiné plein.
+    /// </summary>
+    private static void Chat(Canvas c, Canvas source, Palette p)
+    {
+        var clear = new Ink(0, 0, 0, 0);
+        var back = new Ink(p.Window.R / 255f, p.Window.G / 255f, p.Window.B / 255f);
+        c.Copy(source, 0, 0, 312, 224); // garde la poignée discrète, le curseur de saisie et les coches
+        Gild(c, 0, 56, 168, 112, p);
+
+        // Boutons barrés : canal ou réseau indisponible.
+        foreach (var x in new[] { 0, 56, 112, 256 })
+        {
+            c.Put(x, 0, x + 56, 56, clear);
+            Badge(c, source, x + 8, 8, x + 48, 48, true, false, p);
+            c.Line(x + 17, 17, x + 39, 39, 8, Black);
+            c.Line(x + 39, 17, x + 17, 39, 8, Black);
+            c.Line(x + 17, 17, x + 39, 39, 4, p.Text.Mix(p.Panel, 0.35f));
+            c.Line(x + 39, 17, x + 17, 39, 4, p.Text.Mix(p.Panel, 0.35f));
+        }
+
+        // Barre des onglets : bout gauche (retourné par le jeu pour le bout droit), onglet, bout droit avec la croix.
+        c.Put(0, 112, 168, 168, clear);
+        Strip(c, 18, 56, p);
+        c.Fill(18, 120, 20, 160, Black);
+        c.Fill(20, 122, 22, 158, p.Line);
+        Strip(c, 56, 112, p);
+        c.Fill(110, 122, 112, 158, p.Line);
+        Strip(c, 112, 154, p);
+        c.Fill(152, 120, 154, 160, Black);
+        c.Fill(150, 122, 152, 158, p.Line);
+        c.Line(124, 133, 138, 147, 4, p.Text);
+        c.Line(138, 133, 124, 147, 4, p.Text);
+
+        // Point lumineux d'un onglet, puis champs de saisie : deux états translucides et l'état normal.
+        c.Put(0, 168, 168, 224, clear);
+        Box(c, 19, 188, 35, 204, p.Accent, p.Accent);
+        foreach (var x in new[] { 56, 112 })
+        {
+            c.Fill(x + 12, 172, x + 44, 218, new Ink(p.Field.R / 255f, p.Field.G / 255f, p.Field.B / 255f, 0.45f));
+            c.Frame(x + 12, 172, x + 44, 218, 2, new Ink(p.Line.R / 255f, p.Line.G / 255f, p.Line.B / 255f, 0.6f));
+        }
+
+        c.Put(256, 168, 312, 224, clear);
+        Box(c, 268, 172, 300, 218, p.Field, p.Line);
+
+        // Fond des messages, puis de la liste des canaux.
+        c.Put(168, 0, 252, 168, clear);
+        Box(c, 180, 12, 240, 72, back, p.Line);
+        Box(c, 180, 100, 240, 164, p.Window, p.Line);
+    }
+
+    /// <summary>Tronçon de la barre des onglets du chat, sans bord sur les côtés.</summary>
+    private static void Strip(Canvas c, int x0, int x1, Palette p)
+    {
+        c.Fill(x0, 120, x1, 160, Black);
+        c.Fill(x0, 122, x1, 158, p.Line);
+        c.Fill(x0, 124, x1, 156, p.Panel);
     }
 
     /// <summary>Morceaux d'un cadre de fenêtre : coins, bords horizontaux, bords verticaux et centre.</summary>
